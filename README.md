@@ -1,29 +1,31 @@
 # AI Business Manager
 
-A browser-first starter workspace for managing an AI-assisted digital content business.
+لوحة عربية لإدارة مشروع محتوى رقمي بمساعد Gemini، مع إبقاء النشر والإنفاق وأي إجراء خارجي تحت موافقة المدير.
 
-## Included
-- Responsive Arabic RTL dashboard.
-- Task queue, content pipeline, approval queue, and basic financial tracking.
-- Demo data stored in the browser.
-- Cloudflare Worker starter endpoint for server-side Gemini calls.
-- GitHub Actions workflow for GitHub Pages.
+## الموجود في النسخة الحالية
+- لوحة تحكم عربية RTL ومتوافقة مع الهاتف.
+- مهام ومحتوى ومركز موافقات وملخص مالي محلي.
+- مساعد تنفيذي يرسل طلبات التحليل وصناعة الخطط والسكربتات إلى Gemini عبر Cloudflare Worker.
+- مفتاح Gemini لا يظهر في كود المتصفح؛ يُخزّن كـ Worker Secret.
+- GitHub Actions workflow لنشر الواجهة على GitHub Pages.
 
-## Important status
-This is a starter application, not an autonomous revenue-generating agent. The dashboard currently uses demo/local data. AI calls, YouTube publishing, analytics ingestion, and payment integrations are not connected yet. No revenue is guaranteed.
+## 1) نشر الواجهة
+من المستودع افتح **Settings → Pages** ثم اختر **GitHub Actions** كمصدر النشر. انتظر نجاح Workflow باسم Deploy dashboard to GitHub Pages.
 
-## Deploy the dashboard
-1. In GitHub, open Settings → Pages.
-2. Set Build and deployment source to GitHub Actions.
-3. The included workflow deploys the site on pushes to main.
+## 2) إعداد Gemini Worker
+1. افتح Cloudflare Dashboard ثم Workers & Pages وأنشئ Worker جديداً.
+2. انسخ محتوى `worker/src/index.js` إلى محرر Worker ثم Deploy.
+3. من Worker → Settings → Variables and Secrets أضف Secret باسم `GEMINI_API_KEY` وضع مفتاح Gemini فيه.
+4. أضف متغيراً عادياً باسم `ALLOWED_ORIGIN` وقيمته رابط GitHub Pages الدقيق، مثال: `https://OWNER.github.io` أو رابط المشروع إذا كان منشوراً تحت مسار. يجب أن يطابق Origin الذي يرسله المتصفح.
+5. انسخ رابط Worker الذي ينتهي بـ `.workers.dev`.
 
-## AI endpoint
-Deploy worker/src/index.js as a Cloudflare Worker and add GEMINI_API_KEY as a Worker secret. Never put API keys in browser code or GitHub files.
+## 3) ربط لوحة التحكم
+افتح موقع GitHub Pages، ثم في بطاقة **إعداد اتصال الذكاء الاصطناعي** الصق رابط Worker واضغط حفظ الاتصال. جرّب طلباً قصيراً من المساعد التنفيذي.
 
-Before public production use, add authentication, rate limiting, quotas, abuse protection, and provider-specific validation.
-
-## Safety defaults
-- No automatic publishing.
-- No spending or purchases.
-- Approval required before external actions.
-- API keys must be stored as server-side secrets.
+## حدود الأمان والتشغيل
+- هذا إصدار تأسيسي، وليس وكيلاً مستقلاً ينفذ الأعمال التجارية تلقائياً.
+- لا توجد حالياً موصلات نشر YouTube أو TikTok أو Instagram، ولا جلب تحليلات أو مدفوعات.
+- لا تضف مفتاح Gemini إلى ملفات GitHub أو كود المتصفح أو الرسائل العامة.
+- لا تسمح بالنشر أو الإنفاق أو التواصل الخارجي دون موافقة صريحة منك.
+- قبل الاستخدام العام، أضف مصادقة للمستخدم، وحدود طلبات وحصص، ومراقبة للتكلفة، وحماية من إساءة الاستخدام.
+- البيانات المالية والمهام في هذه النسخة محفوظة في LocalStorage على نفس المتصفح والجهاز؛ ليست قاعدة بيانات سحابية مشتركة.
