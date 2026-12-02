@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1220">
+  <title>AI Business Manager</title>
+  <link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand"><div class="brand-mark">AI</div><div><strong>Business Manager</strong><small>مركز إدارة المشروع</small></div></div>
+      <nav>
+        <a class="active" href="#overview">نظرة عامة</a><a href="#tasks">المهام</a><a href="#content">خط الإنتاج</a><a href="#approvals">الموافقات</a><a href="#finance">المالية</a><a href="#settings">الإعدادات</a>
+      </nav>
+      <div class="sidebar-note"><span class="dot"></span> وضع تجريبي — لا توجد عمليات خارجية</div>
+    </aside>
+    <main>
+      <header class="topbar"><div><span class="eyebrow">مساحة العمل</span><h1>لوحة قيادة المشروع</h1></div><div class="profile"><span class="avatar">م</span><span>المدير</span></div></header>
+      <section class="welcome"><div><span class="eyebrow light">AI BUSINESS MANAGER</span><h2>أهلاً بك في مركز إدارة مشروعك</h2><p>خطط، راجع الإنتاج، وافق على القرارات — كل شيء من مكان واحد.</p></div><div class="welcome-icon">✦</div></section>
+      <section id="overview" class="stats">
+        <article class="stat"><span>المهام المفتوحة</span><strong id="openTasks">3</strong><small>بيانات تجريبية</small></article>
+        <article class="stat"><span>محتوى قيد التجهيز</span><strong id="contentCount">2</strong><small>لم يتم النشر تلقائياً</small></article>
+        <article class="stat"><span>بانتظار موافقتك</span><strong id="approvalCount">1</strong><small>لا شيء يُنشر دون إذنك</small></article>
+        <article class="stat"><span>صافي الربح المسجل</span><strong id="netProfit">0 ج.م</strong><small>لا توجد إيرادات مسجلة</small></article>
+      </section>
+      <section class="grid two">
+        <article class="panel" id="tasks"><div class="section-head"><div><span class="eyebrow">WORKFLOW</span><h3>المهام التالية</h3></div><button class="secondary" id="addTask">+ مهمة</button></div><div id="taskList" class="task-list"></div></article>
+        <article class="panel" id="approvals"><div class="section-head"><div><span class="eyebrow">HUMAN IN THE LOOP</span><h3>مركز الموافقات</h3></div><span class="pill amber">مراجعة بشرية</span></div><div id="approvalList" class="approval-list"></div></article>
+      </section>
+      <section class="panel" id="content"><div class="section-head"><div><span class="eyebrow">CONTENT PIPELINE</span><h3>خط إنتاج المحتوى</h3></div><button class="primary" id="newIdea">إضافة فكرة محتوى</button></div><div id="contentList" class="content-list"></div></section>
+      <section class="grid two">
+        <article class="panel" id="finance"><div class="section-head"><div><span class="eyebrow">FINANCE</span><h3>ملخص مالي</h3></div></div><div class="finance-row"><span>الإيرادات</span><strong id="revenue">0 ج.م</strong></div><div class="finance-row"><span>المصروفات</span><strong id="expenses">0 ج.م</strong></div><div class="finance-row total"><span>صافي الربح</span><strong id="profit">0 ج.م</strong></div><p class="hint">أدخل أرقاماً فعلية فقط. الأرقام الافتراضية لا تمثل أرباحاً.</p></article>
+        <article class="panel" id="settings"><div class="section-head"><div><span class="eyebrow">CONTROL</span><h3>حدود التشغيل</h3></div></div><div class="setting"><span>النشر التلقائي</span><b class="off">متوقف</b></div><div class="setting"><span>الإنفاق التلقائي</span><b class="off">متوقف</b></div><div class="setting"><span>موافقة المدير</span><b class="on">مطلوبة</b></div><p class="hint">لن يتصل هذا الإصدار بحساباتك أو ينشر محتوى أو ينفق أموالاً.</p></article>
+      </section>
+      <footer>AI Business Manager · نسخة تأسيسية · البيانات التجريبية محفوظة محلياً في هذا المتصفح.</footer>
+    </main>
+  </div>
+  <dialog id="ideaDialog"><form method="dialog" id="ideaForm"><h3>فكرة محتوى جديدة</h3><label>عنوان الفكرة<input id="ideaTitle" required maxlength="120" placeholder="مثال: 3 حقائق علمية مدهشة"></label><label>المنصة<select id="ideaPlatform"><option>YouTube Shorts</option><option>Instagram Reels</option><option>TikTok</option></select></label><div class="dialog-actions"><button class="secondary" value="cancel">إلغاء</button><button class="primary" id="saveIdea" value="default">إضافة للمراجعة</button></div></form></dialog>
+  <script src="assets/app.js"></script>
+</body>
+</html>
