@@ -1,9 +1,11 @@
 const defaults={tasks:[{id:1,title:'تحديد تخصص القناة والجمهور',meta:'استراتيجية · أولوية عالية',done:false},{id:2,title:'إعداد دليل أسلوب المحتوى',meta:'هوية تحريرية',done:false},{id:3,title:'اختبار أول 5 أفكار فيديو',meta:'بحث وتحقق',done:false}],approvals:[{id:1,title:'اعتماد مجال القناة',meta:'قرار تأسيسي · يحتاج موافقتك'}],content:[{id:1,title:'فكرة: حقائق علمية غير متوقعة',meta:'YouTube Shorts · فكرة أولية',status:'مسودة'},{id:2,title:'فكرة: قصص تقنية قصيرة',meta:'YouTube Shorts · فكرة أولية',status:'مسودة'}],revenue:0,expenses:0};
 let data;try{data=JSON.parse(localStorage.getItem('abm-data'))||defaults}catch{data=defaults}
+const agentRoles=[["باحث الاتجاهات","يرتب فرص الموضوعات ويحدد ما يحتاج بيانات حديثة"],["محلل المنافسين","يحلل القنوات والفيديوهات عند توافر مصادر موثوقة"],["محلل YouTube","يتابع المشاهدات والاحتفاظ عند ربط YouTube Analytics"],["مولّد الأفكار","يقترح أفكارًا قابلة للاختبار"],["كاتب السيناريو","يكتب سكربتات إنجليزية أصلية"],["مصمم المشاهد","يجهز أوصاف المشاهد والشخصيات"],["منتج الفيديو","ينسق الصوت والصورة والمونتاج عبر أدوات متصلة"],["مراجع الجودة","يراجع الدقة والأصالة وحقوق الاستخدام"],["محسن العنوان","يقترح العنوان والوصف والصورة المصغرة"],["منسق النشر","يجهز بيانات الرفع ولا ينشر دون موافقتك"],["محلل الأداء","يقيس النتائج بعد توافر بيانات القناة"],["مدير التنسيق","يقسم المهام ويلخص النتائج ويطلب موافقتك"]];
 const $=id=>document.getElementById(id);
 const save=()=>{localStorage.setItem('abm-data',JSON.stringify(data));render()};
 const config=()=>{try{return JSON.parse(localStorage.getItem('abm-settings'))||{workerUrl:''}}catch{return {workerUrl:''}}};
 function render(){
+ $('agentGrid').innerHTML=agentRoles.map((a,i)=>'<article class="agent-card"><span class="agent-number">'+String(i+1).padStart(2,'0')+'</span><strong>'+escapeHtml(a[0])+'</strong><small>'+escapeHtml(a[1])+'</small><em>دور مُعرّف · غير متصل بمصدر تنفيذ</em></article>').join('');
  $('openTasks').textContent=data.tasks.filter(x=>!x.done).length;
  $('contentCount').textContent=data.content.length;
  $('approvalCount').textContent=data.approvals.length;
@@ -39,7 +41,7 @@ $('assistantForm').addEventListener('submit',async e=>{
   if(!payload.text)throw new Error('وصل رد فارغ من المساعد');
   $('aiText').textContent=payload.text;$('aiResult').hidden=false;setStatus('متصل',true);
  }catch(err){$('aiError').textContent='فشل الاتصال: '+err.message+' — تحقق من نشر Worker وإعداد GEMINI_API_KEY والسماح بنطاق GitHub Pages.';$('aiError').hidden=false;setStatus('تعذر الاتصال',false)}
- finally{btn.disabled=false;btn.textContent='حلّل ونفّذ المهمة التحليلية'}
+ finally{btn.disabled=false;btn.textContent='حلّل الطلب'}
 });
 $('copyResult').onclick=async()=>{try{await navigator.clipboard.writeText($('aiText').textContent);$('copyResult').textContent='تم النسخ'}catch{$('copyResult').textContent='تعذر النسخ'}};
 render();
