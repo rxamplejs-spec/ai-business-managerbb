@@ -25,10 +25,10 @@ jobs:
           YOUTUBE_DATA_API_KEY: ${{ secrets.YOUTUBE_DATA_API_KEY }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-          SHORTS_NICHE: ${{ vars.SHORTS_NICHE }}
-          SHORTS_LANGUAGE: ${{ vars.SHORTS_LANGUAGE }}
-          SHORTS_DURATION_SECONDS: ${{ vars.SHORTS_DURATION_SECONDS }}
-          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+          SHORTS_NICHE: ${{ vars.SHORTS_NICHE || 'AI, future technology, science breakthroughs, and surprising explainers' }}
+          SHORTS_LANGUAGE: ${{ vars.SHORTS_LANGUAGE || 'English' }}
+          SHORTS_DURATION_SECONDS: ${{ vars.SHORTS_DURATION_SECONDS || '55' }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-2.5-flash' }}
         run: python ai-shorts/pipeline.py
       - name: Upload draft package
         uses: actions/upload-artifact@v4
