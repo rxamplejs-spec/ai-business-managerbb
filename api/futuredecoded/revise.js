@@ -17,7 +17,7 @@ function safeEqual(a, b) {
 export default async function handler(request, response) {
   if (request.method !== "POST") return json(response, { error: "Method not allowed. Use POST." }, 405);
   const expected = process.env.FUTUREDECODED_AGENT_TOKEN;
-  const supplied = (request.headers.authorization || "").replace(/^Bearer\\s+/i, "");
+  const supplied = (request.headers.authorization || "").replace(/^Bearer\s+/i, "");
   if (!expected || !safeEqual(supplied, expected)) return json(response, { error: "Unauthorized." }, 401);
   const length = Number(request.headers["content-length"] || 0);
   if (length > MAX_BODY) return json(response, { error: "Request too large." }, 413);
@@ -49,7 +49,7 @@ Keep all viewer-facing content in natural English. Preserve verified facts; neve
     const raw = (payload?.candidates?.[0]?.content?.parts || []).map(p => p.text || "").join("").trim();
     let production;
     try { production = JSON.parse(raw); } catch { return json(response, { error: "AI returned malformed JSON." }, 502); }
-    if (typeof production.script !== "string" || production.script.split(/\\s+/).filter(Boolean).length < 35 || !Array.isArray(production.storyboard)) {
+    if (typeof production.script !== "string" || production.script.split(/\s+/).filter(Boolean).length < 35 || !Array.isArray(production.storyboard)) {
       return json(response, { error: "Revised draft failed quality validation. Try a more specific revision request." }, 502);
     }
     production.approval_required = true;
