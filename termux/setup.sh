@@ -19,7 +19,7 @@ cp "$(dirname "$0")/send_whatsapp.sh" "$HOME/FutureDecoded/send_whatsapp.sh"
 cp "$(dirname "$0")/upload_youtube.py" "$HOME/FutureDecoded/upload_youtube.py"
 cp "$(dirname "$0")/youtube.env.example" "$HOME/.config/futuredecoded/youtube.env.example"
 cp "$(dirname "$0")/whatsapp.env.example" "$HOME/.config/futuredecoded/whatsapp.env.example"
-chmod +x "$HOME/FutureDecoded/start.sh" "$HOME/FutureDecoded/run_pipeline.sh" "$HOME/FutureDecoded/send_whatsapp.sh"
+chmod +x "$HOME/FutureDecoded/start.sh" "$HOME/FutureDecoded/run_pipeline.sh" "$HOME/FutureDecoded/send_whatsapp.sh" "$HOME/FutureDecoded/upload_youtube.py"
 chmod 700 "$HOME/.config/futuredecoded"
 echo
 echo "Setup complete."
