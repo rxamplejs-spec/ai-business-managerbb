@@ -36,6 +36,11 @@
         <div id="aiError" class="error" role="alert" hidden></div>
         <div id="aiResult" class="ai-result" aria-live="polite" hidden><div class="result-head"><strong>نتيجة المساعد</strong><button type="button" class="secondary" id="copyResult">نسخ النتيجة</button></div><pre id="aiText"></pre></div>
       </section>
+      <section class="panel" id="agents">
+        <div class="section-head"><div><span class="eyebrow">AGENT WORKFORCE</span><h3>فريق الوكلاء المتخصصين</h3></div><span class="pill amber" id="agentStatus">12 دورًا مُعرّفًا · غير مُفعّلة بعد</span></div>
+        <p class="hint">هذه قائمة أدوار النظام المقترحة وليست وكلاء مستقلين يعملون بالفعل. تفعيل البحث المباشر وتحليل YouTube وإنتاج الفيديو يتطلب ربط الخدمات والصلاحيات المناسبة.</p>
+        <div id="agentGrid" class="agent-grid"></div>
+      </section>
       <section class="grid two">
         <article class="panel" id="tasks"><div class="section-head"><div><span class="eyebrow">WORKFLOW</span><h3>المهام التالية</h3></div><button class="secondary" id="addTask">+ مهمة</button></div><div id="taskList" class="task-list"></div></article>
         <article class="panel" id="approvals"><div class="section-head"><div><span class="eyebrow">HUMAN IN THE LOOP</span><h3>مركز الموافقات</h3></div><span class="pill amber">مراجعة بشرية</span></div><div id="approvalList" class="approval-list"></div></article>
