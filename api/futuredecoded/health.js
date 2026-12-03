@@ -4,7 +4,17 @@ export default function handler(request, response) {
     response.setHeader("content-type", "application/json; charset=utf-8");
     return response.end(JSON.stringify({ error: "Method not allowed" }));
   }
-
+  const whatsappConfigured = Boolean(
+    process.env.WHATSAPP_ACCESS_TOKEN &&
+    process.env.WHATSAPP_PHONE_NUMBER_ID &&
+    process.env.WHATSAPP_TO &&
+    process.env.WHATSAPP_GRAPH_VERSION
+  );
+  const youtubeOAuthConfigured = Boolean(
+    process.env.YOUTUBE_CLIENT_ID &&
+    process.env.YOUTUBE_CLIENT_SECRET &&
+    process.env.YOUTUBE_REFRESH_TOKEN
+  );
   response.statusCode = 200;
   response.setHeader("content-type", "application/json; charset=utf-8");
   response.setHeader("cache-control", "no-store");
@@ -14,8 +24,12 @@ export default function handler(request, response) {
     channel: "https://youtube.com/@futuredecoded-q7u",
     ai_configured: Boolean(process.env.GEMINI_API_KEY),
     youtube_public_data_configured: Boolean(process.env.YOUTUBE_DATA_API_KEY),
+    youtube_oauth_configured: youtubeOAuthConfigured,
     agent_auth_configured: Boolean(process.env.FUTUREDECODED_AGENT_TOKEN),
-    video_renderer_configured: Boolean(process.env.VIDEO_RENDER_API_URL && process.env.VIDEO_RENDER_API_KEY),
-    publishing: "disabled"
+    whatsapp_cloud_configured: whatsappConfigured,
+    cloud_video_renderer_configured: Boolean(process.env.VIDEO_RENDER_API_URL && process.env.VIDEO_RENDER_API_KEY),
+    local_termux_renderer_in_repository: true,
+    approval_required: true,
+    publishing: youtubeOAuthConfigured ? "manual_approval_only" : "disabled_missing_youtube_oauth"
   }));
 }
