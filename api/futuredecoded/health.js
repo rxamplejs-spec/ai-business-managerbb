@@ -29,7 +29,7 @@ export default function handler(request, response) {
     whatsapp_cloud_configured: whatsappConfigured,
     cloud_video_renderer_configured: Boolean(process.env.VIDEO_RENDER_API_URL && process.env.VIDEO_RENDER_API_KEY),
     local_termux_renderer_in_repository: true,
-    approval_required: false,
+    approval_required: true,
     oauth_start_url: "https://ai-business-managerbb.vercel.app/api/futuredecoded/oauth/start",
     oauth_redirect_uri: "https://ai-business-managerbb.vercel.app/api/futuredecoded/oauth/callback",
     publishing: youtubeOAuthConfigured ? "oauth_configured_upload_endpoint_not_yet_implemented" : "disabled_missing_youtube_oauth"
