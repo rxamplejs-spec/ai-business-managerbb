@@ -88,7 +88,7 @@ def main():
     font = "/data/data/com.termux/files/usr/share/fonts/TTF/DejaVuSans-Bold.ttf"
     if not Path(font).exists():
         font = "/data/data/com.termux/files/usr/share/fonts/DejaVuSans-Bold.ttf"
-    out = args.output / "FutureDecoded_" + re.sub(r"[^A-Za-z0-9_-]+", "_", title)[:36] + ".mp4"
+    out = args.output / ("FutureDecoded_" + re.sub(r"[^A-Za-z0-9_-]+", "_", title)[:36] + ".mp4")
     # Typography-led motion design: original dark gradient-like palette, animated accent bars,
     # high-contrast captions and a persistent channel mark. No copyrighted footage/music.
     vf = (
