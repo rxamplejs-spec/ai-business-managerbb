@@ -1,0 +1,38 @@
+name: Daily AI Shorts Draft
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 16 * * *"
+
+permissions:
+  contents: read
+
+jobs:
+  create-draft:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Generate 12-agent draft
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          YOUTUBE_DATA_API_KEY: ${{ secrets.YOUTUBE_DATA_API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          SHORTS_NICHE: ${{ vars.SHORTS_NICHE }}
+          SHORTS_LANGUAGE: ${{ vars.SHORTS_LANGUAGE }}
+          SHORTS_DURATION_SECONDS: ${{ vars.SHORTS_DURATION_SECONDS }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+        run: python ai-shorts/pipeline.py
+      - name: Upload draft package
+        uses: actions/upload-artifact@v4
+        with:
+          name: daily-shorts-draft
+          path: output/
+          retention-days: 14
