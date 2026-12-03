@@ -29,9 +29,10 @@ export default function handler(request, response) {
     whatsapp_cloud_configured: whatsappConfigured,
     cloud_video_renderer_configured: Boolean(process.env.VIDEO_RENDER_API_URL && process.env.VIDEO_RENDER_API_KEY),
     local_termux_renderer_in_repository: true,
+    local_youtube_uploader_in_repository: true,
     approval_required: true,
     oauth_start_url: "https://ai-business-managerbb.vercel.app/api/futuredecoded/oauth/start",
     oauth_redirect_uri: "https://ai-business-managerbb.vercel.app/api/futuredecoded/oauth/callback",
-    publishing: youtubeOAuthConfigured ? "oauth_configured_upload_endpoint_not_yet_implemented" : "disabled_missing_youtube_oauth"
+    publishing: youtubeOAuthConfigured ? "local_termux_uploader_available" : "disabled_missing_youtube_oauth"
   }));
 }
