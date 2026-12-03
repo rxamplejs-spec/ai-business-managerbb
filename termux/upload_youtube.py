@@ -2,10 +2,9 @@
 """Upload an approved FutureDecoded Short through the YouTube Data API.
 
 Secrets live only in ~/.config/futuredecoded/youtube.env (never in Git).
-The upload is PRIVATE by default. Public publishing requires typing PUBLISH PUBLIC.
+The upload is private by default. Public publishing requires explicit typed confirmation.
 """
 import json
-import os
 import re
 import subprocess
 import sys
@@ -64,10 +63,10 @@ def main():
     )
     if probe.returncode:
         raise SystemExit("Could not inspect video with ffprobe.")
-    media = json.loads(probe.stdout)
-    stream = (media.get("streams") or [{}])[0]
+    media_info = json.loads(probe.stdout)
+    stream = (media_info.get("streams") or [{}])[0]
     width, height = int(stream.get("width", 0)), int(stream.get("height", 0))
-    duration = float((media.get("format") or {}).get("duration", 0))
+    duration = float((media_info.get("format") or {}).get("duration", 0))
     if not width or not height or width > height:
         raise SystemExit("The video must be vertical or square to qualify as a Short.")
     if duration <= 0 or duration > 180:
@@ -75,23 +74,23 @@ def main():
 
     payload = json.loads(brief_path.read_text(encoding="utf-8"))
     production = payload.get("production", payload)
-    title = re.sub(r"\\s+", " ", str(production.get("title") or production.get("selected_idea") or "FutureDecoded Short")).strip()[:100]
+    title = re.sub(r"\s+", " ", str(production.get("title") or production.get("selected_idea") or "FutureDecoded Short")).strip()[:100]
     description = str(production.get("description") or "").strip()[:4900]
     hashtags = production.get("hashtags") or []
     if hashtags:
         tags_line = " ".join("#" + str(tag).lstrip("#").replace(" ", "") for tag in hashtags[:5])
         if tags_line and tags_line not in description:
-            description = (description + "\\n\\n" + tags_line).strip()
-    description = (description + "\\n\\n" + CHANNEL).strip()[:5000]
+            description = (description + "\n\n" + tags_line).strip()
+    description = (description + "\n\n" + CHANNEL).strip()[:5000]
 
-    print("\\nFUTUREDECODED SHORT — FINAL REVIEW")
+    print("\nFUTUREDECODED SHORT — FINAL REVIEW")
     print("Channel:", CHANNEL)
     print("Video:", video_path)
     print(f"Format: {width}x{height}, {duration:.1f}s")
     print("Title:", title)
     print("Description:", description)
-    made_for_kids = ask_yes_no("Is this video made for kids? This is your legal declaration to YouTube")
-    print("\\nType UPLOAD PRIVATE to upload privately, or PUBLISH PUBLIC to publish publicly now.")
+    made_for_kids = ask_yes_no("Is this video made for kids? This is your declaration to YouTube")
+    print("\nType UPLOAD PRIVATE to upload privately, or PUBLISH PUBLIC to publish publicly now.")
     decision = input("> ").strip()
     if decision not in ("UPLOAD PRIVATE", "PUBLISH PUBLIC"):
         raise SystemExit("Cancelled. Nothing was uploaded.")
@@ -123,7 +122,7 @@ def main():
         "snippet": {
             "title": title,
             "description": description,
-            "tags": [str(t).lstrip("#").replace(" ", "") for t in hashtags[:15]],
+            "tags": [str(tag).lstrip("#").replace(" ", "") for tag in hashtags[:15]],
             "categoryId": "28",
         },
         "status": {
@@ -132,16 +131,16 @@ def main():
         },
     }
     media = MediaFileUpload(str(video_path), mimetype="video/mp4", chunksize=8 * 1024 * 1024, resumable=True)
-    request = youtube.videos().insert(part="snippet,status", body=body, media_body=media)
+    upload_request = youtube.videos().insert(part="snippet,status", body=body, media_body=media)
     response = None
     while response is None:
-        status, response = request.next_chunk()
+        status, response = upload_request.next_chunk()
         if status:
             print(f"Upload progress: {int(status.progress() * 100)}%")
     video_id = response.get("id")
     if not video_id:
         raise SystemExit("YouTube did not return a video ID. Check YouTube Studio before retrying.")
-    print("\\nUPLOAD CONFIRMED")
+    print("\nUPLOAD CONFIRMED")
     print("Privacy:", privacy)
     print("Video URL: https://www.youtube.com/shorts/" + video_id)
     print("YouTube may need a few minutes to finish processing the video.")
