@@ -2,11 +2,11 @@ const CHANNEL_URL = "https://youtube.com/@futuredecoded-q7u";
 const MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash";
 const MAX_BODY = 12000;
 
-function json(res, status = 200) {
-  return new Response(JSON.stringify(res), {
-    status,
-    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }
-  });
+function json(res, data, status = 200) {
+  res.statusCode = status;
+  res.setHeader("content-type", "application/json; charset=utf-8");
+  res.setHeader("cache-control", "no-store");
+  res.end(JSON.stringify(data));
 }
 
 function safeEqual(a, b) {
@@ -54,20 +54,26 @@ async function youtubeContext(apiKey) {
   };
 }
 
-export default async function handler(request) {
-  if (request.method !== "POST") return json({ error: "Method not allowed. Use POST." }, 405);
+export default async function handler(request, response) {
+  if (request.method !== "POST") return json(response, { error: "Method not allowed. Use POST." }, 405);
   const expected = process.env.FUTUREDECODED_AGENT_TOKEN;
-  const supplied = (request.headers.get("authorization") || "").replace(/^Bearer\\s+/i, "");
-  if (!expected || !safeEqual(supplied, expected)) return json({ error: "Unauthorized. Configure FUTUREDECODED_AGENT_TOKEN in Vercel and send it as a Bearer token." }, 401);
+  const supplied = (request.headers.authorization || "").replace(/^Bearer\\s+/i, "");
+  if (!expected || !safeEqual(supplied, expected)) return json(response, { error: "Unauthorized. Configure FUTUREDECODED_AGENT_TOKEN in Vercel and send it as a Bearer token." }, 401);
 
-  const declaredLength = Number(request.headers.get("content-length") || 0);
-  if (declaredLength > MAX_BODY) return json({ error: "Request too large." }, 413);
+  const declaredLength = Number(request.headers["content-length"] || 0);
+  if (declaredLength > MAX_BODY) return json(response, { error: "Request too large." }, 413);
   let body;
-  try { body = await request.json(); } catch { return json({ error: "Invalid JSON body." }, 400); }
-  if (body.channel_url && body.channel_url !== CHANNEL_URL) return json({ error: "This endpoint is configured only for FutureDecoded." }, 400);
+  try {
+    body = request.body && typeof request.body === "object"
+      ? request.body
+      : JSON.parse(typeof request.body === "string" ? request.body : "{}");
+  } catch {
+    return json(response, { error: "Invalid JSON body." }, 400);
+  }
+  if (body.channel_url && body.channel_url !== CHANNEL_URL) return json(response, { error: "This endpoint is configured only for FutureDecoded." }, 400);
 
   const geminiKey = process.env.GEMINI_API_KEY;
-  if (!geminiKey) return json({ error: "AI is not configured yet. Add GEMINI_API_KEY as an encrypted Vercel environment variable." }, 503);
+  if (!geminiKey) return json(response, { error: "AI is not configured yet. Add GEMINI_API_KEY as an encrypted Vercel environment variable." }, 503);
 
   try {
     const youtube = await youtubeContext(process.env.YOUTUBE_DATA_API_KEY || "");
@@ -101,14 +107,14 @@ Set status to "draft_ready"; approval_required true; publish_automatically false
       signal: AbortSignal.timeout(55000)
     });
     const payload = await upstream.json();
-    if (!upstream.ok) return json({ error: "Gemini request failed.", provider_status: upstream.status, details: payload?.error?.message || "Unknown provider error." }, 502);
+    if (!upstream.ok) return json(response, { error: "Gemini request failed.", provider_status: upstream.status, details: payload?.error?.message || "Unknown provider error." }, 502);
     const text = (payload?.candidates?.[0]?.content?.parts || []).map(part => part.text || "").join("").trim();
-    if (!text) return json({ error: "Gemini returned an empty response." }, 502);
+    if (!text) return json(response, { error: "Gemini returned an empty response." }, 502);
     let production;
     try { production = JSON.parse(text); }
-    catch { return json({ error: "AI returned malformed JSON.", raw_output: text.slice(0, 12000) }, 502); }
+    catch { return json(response, { error: "AI returned malformed JSON.", raw_output: text.slice(0, 12000) }, 502); }
 
-    return json({
+    return json(response, {
       ok: true,
       channel: CHANNEL_URL,
       created_at: new Date().toISOString(),
@@ -120,6 +126,6 @@ Set status to "draft_ready"; approval_required true; publish_automatically false
       publish_automatically: false
     });
   } catch (error) {
-    return json({ error: "FutureDecoded pipeline failed.", details: String(error?.message || error) }, 502);
+    return json(response, { error: "FutureDecoded pipeline failed.", details: String(error?.message || error) }, 502);
   }
 }
