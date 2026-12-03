@@ -9,8 +9,8 @@ OUT = Path("output")
 OUT.mkdir(exist_ok=True)
 API_KEY = os.environ.get("GEMINI_API_KEY", "")
 MODEL = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
-NICHE = os.environ.get("SHORTS_NICHE", "موضوع القناة غير محدد — اقترح مجالات ثم اطلب تحديد المجال")
-LANG = os.environ.get("SHORTS_LANGUAGE", "Arabic")
+NICHE = os.environ.get("SHORTS_NICHE", "AI, future technology, science breakthroughs, and surprising explainers")
+LANG = os.environ.get("SHORTS_LANGUAGE", "English")
 DURATION = int(os.environ.get("SHORTS_DURATION_SECONDS", "55"))
 
 def http_json(url, data=None, headers=None, timeout=45):
@@ -44,7 +44,7 @@ def gemini(prompt):
 def main():
     agents = json.loads((ROOT/"agents.json").read_text(encoding="utf-8"))["agents"]
     signals = youtube_signals()
-    context = {"channel_niche":NICHE,"language":LANG,"target_duration_seconds":DURATION,"format":"YouTube Shorts 9:16","youtube_signals":signals,"rules":["Be original; do not copy competitor scripts.","Do not invent analytics, sources, facts or trend metrics.","Mark unsupported factual claims for human review.","This is a draft. Do not upload or publish.","If channel niche is unspecified, recommend niche choices and request owner selection; do not pretend a niche was configured."]}
+    context = {"channel_niche":NICHE,"language":LANG,"target_duration_seconds":DURATION,"format":"YouTube Shorts 9:16", "business_objective":"sustainable views, audience retention, advertiser suitability, and monetization readiness", "target_audience":"English-speaking global viewers; prioritize US, UK, Canada, and Australia only as a packaging hypothesis, not an assumed analytics fact","youtube_signals":signals,"rules":["Be original; do not copy competitor scripts.","Do not invent analytics, sources, facts or trend metrics.","Mark unsupported factual claims for human review.","This is a draft. Do not upload or publish.","Optimize for sustainable views and monetization readiness, but never promise virality, revenue, or RPM.","Avoid reused-content patterns, low-effort slideshows, copied scripts, unlicensed clips, and mass-produced repetitive formats.","Prefer original explainers with clear viewer value, strong retention, advertiser-friendly framing, and repeatable series potential."]}
     outputs = []
     for i, agent in enumerate(agents, 1):
         prior = "\n\n".join(f"{x['role']}:\n{x['output']}" for x in outputs[-5:])
@@ -52,7 +52,7 @@ def main():
 Mission: {agent['goal']}
 Project brief: {json.dumps(context, ensure_ascii=False)}
 Previous specialist outputs (if any):\n{prior or 'None'}
-Produce concise, actionable output in {LANG}. For the script/storyboard, target {DURATION} seconds. Separate verified facts from assumptions. This is draft-only; never claim to have generated media or published a video."""
+Produce all viewer-facing content in {LANG}; write concise, actionable production notes in English. For the script/storyboard, target {DURATION} seconds. Separate verified facts from assumptions. This is draft-only; never claim to have generated media or published a video."""
         result = gemini(prompt)
         outputs.append({"agent":agent["name"],"role":agent["role"],"output":result})
         print(f"[{i}/12] {agent['role']} complete", flush=True)
@@ -64,7 +64,7 @@ Produce concise, actionable output in {LANG}. For the script/storyboard, target 
     for x in outputs:
         md += ["",f"## {x['role']}",x["output"]]
     (OUT/f"shorts-{stamp}.md").write_text("\n".join(md),encoding="utf-8")
-    notify_telegram(f"تم تجهيز مسودة Shorts جديدة ({DURATION} ثانية).\nالمجال: {NICHE}\nالحالة: مسودة فقط — لم يتم النشر.\nراجع ملفات Output في GitHub Actions.")
+    notify_telegram(f"A new {DURATION}-second English Shorts draft is ready.\nNiche: {NICHE}\nStatus: draft only — not published.\nReview the output artifact in GitHub Actions.")
     print(f"Saved output/shorts-{stamp}.json and .md")
 
 def notify_telegram(message):
