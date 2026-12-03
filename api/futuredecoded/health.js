@@ -1,6 +1,14 @@
-export default function handler(request) {
-  if (request.method !== "GET") return new Response(JSON.stringify({ error: "Method not allowed" }), { status: 405, headers: { "content-type": "application/json" } });
-  return new Response(JSON.stringify({
+export default function handler(request, response) {
+  if (request.method !== "GET") {
+    response.statusCode = 405;
+    response.setHeader("content-type", "application/json; charset=utf-8");
+    return response.end(JSON.stringify({ error: "Method not allowed" }));
+  }
+
+  response.statusCode = 200;
+  response.setHeader("content-type", "application/json; charset=utf-8");
+  response.setHeader("cache-control", "no-store");
+  response.end(JSON.stringify({
     service: "FutureDecoded AI Backend",
     status: "online",
     channel: "https://youtube.com/@futuredecoded-q7u",
@@ -9,5 +17,5 @@ export default function handler(request) {
     agent_auth_configured: Boolean(process.env.FUTUREDECODED_AGENT_TOKEN),
     video_renderer_configured: Boolean(process.env.VIDEO_RENDER_API_URL && process.env.VIDEO_RENDER_API_KEY),
     publishing: "disabled"
-  }), { headers: { "content-type": "application/json", "cache-control": "no-store" } });
+  }));
 }
