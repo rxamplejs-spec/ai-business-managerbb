@@ -7,11 +7,16 @@ from urllib.request import Request, urlopen
 ROOT = Path(__file__).resolve().parent
 OUT = Path("output")
 OUT.mkdir(exist_ok=True)
-API_KEY = os.environ.get("GEMINI_API_KEY", "")
-MODEL = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
-NICHE = os.environ.get("SHORTS_NICHE", "AI, future technology, science breakthroughs, and surprising explainers")
-LANG = os.environ.get("SHORTS_LANGUAGE", "English")
-DURATION = int(os.environ.get("SHORTS_DURATION_SECONDS", "55"))
+API_KEY = (os.environ.get("GEMINI_API_KEY") or "").strip()
+MODEL = (os.environ.get("GEMINI_MODEL") or "").strip() or "gemini-2.5-flash"
+NICHE = (os.environ.get("SHORTS_NICHE") or "").strip() or "AI, future technology, science breakthroughs, and surprising explainers"
+LANG = (os.environ.get("SHORTS_LANGUAGE") or "").strip() or "English"
+try:
+    DURATION = int((os.environ.get("SHORTS_DURATION_SECONDS") or "").strip() or "55")
+except ValueError as exc:
+    raise SystemExit("SHORTS_DURATION_SECONDS must be an integer from 30 to 60.") from exc
+if not 30 <= DURATION <= 60:
+    raise SystemExit("SHORTS_DURATION_SECONDS must be between 30 and 60.")
 
 def http_json(url, data=None, headers=None, timeout=45):
     raw = None if data is None else json.dumps(data).encode()
@@ -20,7 +25,7 @@ def http_json(url, data=None, headers=None, timeout=45):
         return json.loads(response.read().decode("utf-8"))
 
 def youtube_signals():
-    key = os.environ.get("YOUTUBE_DATA_API_KEY")
+    key = (os.environ.get("YOUTUBE_DATA_API_KEY") or "").strip()
     if not key:
         return {"available": False, "note": "YOUTUBE_DATA_API_KEY not configured; trend signals are not live."}
     params = urlencode({"part":"snippet", "q":NICHE, "type":"video", "order":"date", "maxResults":12, "key":key})
@@ -30,11 +35,11 @@ def youtube_signals():
     except Exception as e:
         return {"available": False, "error": str(e)}
 
-def gemini(prompt):
+def gemini(prompt, max_tokens=3500, temperature=0.65):
     if not API_KEY:
-        raise RuntimeError("Missing GEMINI_API_KEY GitHub Actions secret.")
+        raise RuntimeError("Missing GEMINI_API_KEY GitHub Actions secret. Add it in Settings > Secrets and variables > Actions.")
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{MODEL}:generateContent?key={API_KEY}"
-    payload = {"contents":[{"role":"user","parts":[{"text":prompt}]}],"generationConfig":{"temperature":0.65,"maxOutputTokens":3500}}
+    payload = {"contents":[{"role":"user","parts":[{"text":prompt}]}],"generationConfig":{"temperature":temperature,"maxOutputTokens":max_tokens}}
     data = http_json(url, payload, {"Content-Type":"application/json"})
     text = "".join(p.get("text","") for p in data.get("candidates",[{}])[0].get("content",{}).get("parts",[]))
     if not text.strip():
@@ -42,6 +47,8 @@ def gemini(prompt):
     return text.strip()
 
 def main():
+    if not API_KEY:
+        raise RuntimeError("Missing GEMINI_API_KEY GitHub Actions secret. Add it in Settings > Secrets and variables > Actions.")
     agents = json.loads((ROOT/"agents.json").read_text(encoding="utf-8"))["agents"]
     signals = youtube_signals()
     context = {"channel_niche":NICHE,"language":LANG,"target_duration_seconds":DURATION,"format":"YouTube Shorts 9:16", "business_objective":"sustainable views, audience retention, advertiser suitability, and monetization readiness", "target_audience":"English-speaking global viewers; prioritize US, UK, Canada, and Australia only as a packaging hypothesis, not an assumed analytics fact","youtube_signals":signals,"rules":["Be original; do not copy competitor scripts.","Do not invent analytics, sources, facts or trend metrics.","Mark unsupported factual claims for human review.","This is a draft. Do not upload or publish.","Optimize for sustainable views and monetization readiness, but never promise virality, revenue, or RPM.","Avoid reused-content patterns, low-effort slideshows, copied scripts, unlicensed clips, and mass-produced repetitive formats.","Prefer original explainers with clear viewer value, strong retention, advertiser-friendly framing, and repeatable series potential."]}
@@ -68,7 +75,7 @@ Produce all viewer-facing content in {LANG}; write concise, actionable productio
     print(f"Saved output/shorts-{stamp}.json and .md")
 
 def notify_telegram(message):
-    token, chat_id = os.environ.get("TELEGRAM_BOT_TOKEN"), os.environ.get("TELEGRAM_CHAT_ID")
+    token, chat_id = (os.environ.get("TELEGRAM_BOT_TOKEN") or "").strip(), (os.environ.get("TELEGRAM_CHAT_ID") or "").strip()
     if not token or not chat_id:
         print("Telegram not configured; skipping notification.")
         return
