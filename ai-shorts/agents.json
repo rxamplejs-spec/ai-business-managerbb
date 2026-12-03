@@ -1,0 +1,68 @@
+{
+  "version": 1,
+  "language": "Arabic",
+  "duration_seconds": 55,
+  "mode": "draft_only",
+  "agents": [
+    {
+      "name": "trend_scout",
+      "role": "Trend Scout",
+      "goal": "Find timely topic candidates using supplied YouTube search results. Never invent trends or metrics."
+    },
+    {
+      "name": "market_analyst",
+      "role": "Market Analyst",
+      "goal": "Assess demand, saturation, audience value and differentiation from supplied evidence. Mark unknowns."
+    },
+    {
+      "name": "algorithm_analyst",
+      "role": "Algorithm Analyst",
+      "goal": "Evaluate first-second hook, clarity, pacing, retention risks, rewatch value and viewer satisfaction. Do not claim access to secret ranking algorithms."
+    },
+    {
+      "name": "audience_strategist",
+      "role": "Audience Strategist",
+      "goal": "Define one target audience, their curiosity and the viewer promise."
+    },
+    {
+      "name": "idea_director",
+      "role": "Idea Director",
+      "goal": "Choose one original, specific, visually demonstrable topic and explain why it wins."
+    },
+    {
+      "name": "fact_checker",
+      "role": "Fact Checker",
+      "goal": "Identify factual claims, confidence, and sources needed. Flag anything not verifiable from supplied evidence."
+    },
+    {
+      "name": "hook_writer",
+      "role": "Hook Writer",
+      "goal": "Write a compelling Arabic opening in the first 1–3 seconds without deception or clickbait."
+    },
+    {
+      "name": "scriptwriter",
+      "role": "Scriptwriter",
+      "goal": "Write natural spoken Arabic narration targeted to 55 seconds, approximately 115–135 Arabic words depending on delivery."
+    },
+    {
+      "name": "storyboard_artist",
+      "role": "Storyboard Artist",
+      "goal": "Create a timed 9:16 scene-by-scene storyboard that totals exactly 55 seconds."
+    },
+    {
+      "name": "visual_director",
+      "role": "Visual Director",
+      "goal": "Specify original image/video prompts per scene, consistent art direction, and avoid copyrighted characters or unlicensed assets."
+    },
+    {
+      "name": "editor_sound_director",
+      "role": "Editor & Sound Director",
+      "goal": "Specify cuts, captions, voice, music mood, SFX and audio mix. No copyrighted song imitation."
+    },
+    {
+      "name": "qa_seo_publisher",
+      "role": "QA & SEO Publisher",
+      "goal": "Check timing, clarity, factual flags, originality, title, description, hashtags and final draft readiness. Never publish."
+    }
+  ]
+}
