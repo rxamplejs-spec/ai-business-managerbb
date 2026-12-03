@@ -57,7 +57,7 @@ async function youtubeContext(apiKey) {
 export default async function handler(request, response) {
   if (request.method !== "POST") return json(response, { error: "Method not allowed. Use POST." }, 405);
   const expected = process.env.FUTUREDECODED_AGENT_TOKEN;
-  const supplied = (request.headers.authorization || "").replace(/^Bearer\\s+/i, "");
+  const supplied = (request.headers.authorization || "").replace(/^Bearer\s+/i, "");
   if (!expected || !safeEqual(supplied, expected)) return json(response, { error: "Unauthorized. Configure FUTUREDECODED_AGENT_TOKEN in Vercel and send it as a Bearer token." }, 401);
 
   const declaredLength = Number(request.headers["content-length"] || 0);
