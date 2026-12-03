@@ -1,30 +1,58 @@
-# AI Business Manager
+# AI Business Manager — FutureDecoded
 
-لوحة عربية لإدارة مشروع محتوى رقمي، مع Backend خاص بقناة FutureDecoded.
+لوحة إدارة لمشروع محتوى رقمي، مع Backend خاص بقناة FutureDecoded.
 
-## FutureDecoded — ما هو متاح الآن
-- Vercel API لإنتاج مسودة Shorts إنجليزية عبر Gemini.
-- جلب بيانات عامة من YouTube عند تهيئة YouTube Data API key.
-- نقطة API محمية لإعادة صياغة المسودة وفق ملاحظات المراجع: `POST /api/futuredecoded/revise`.
-- Renderer محلي في Termux باستخدام FFmpeg وEdge TTS لإنتاج MP4 عمودي بعناوين وترجمة.
-- إرسال اختياري للفيديو عبر WhatsApp Cloud API من Termux عند تهيئة بيانات Meta.
-- MacroDroid helper يفتح قائمة مشاركة Android كبديل محلي يدوي.
+## FutureDecoded pipeline
 
-## النشر والموافقة
-- لا يوجد نشر تلقائي.
-- لا يوجد YouTube OAuth مهيأ حالياً، ولذلك رفع الفيديو إلى القناة غير متاح.
-- لا توجد WhatsApp Cloud API credentials مهيأة حالياً؛ ملف المثال في `termux/whatsapp.env.example`.
-- WhatsApp Cloud API لا يفعّل استقبال ردود الموافقة تلقائياً وحده؛ يلزم إعداد تطبيق Meta وWebhook عام وتخزين حالة آمن.
-- إعادة التعديل متاحة عبر API، لكن لا توجد بعد دورة حالة دائمة تربط رسالة WhatsApp بالمسودة والفيديو.
-- بيانات YouTube Analytics الخاصة تتطلب OAuth وموافقة مالك القناة؛ المفتاح العام لا يتيحها.
+1. `POST /api/futuredecoded/run` generates an English Shorts production brief with Gemini. It can sample public YouTube channel/trend data only when `YOUTUBE_DATA_API_KEY` is configured.
+2. `termux/render_short.py` creates a vertical MP4 locally using FFmpeg and Edge TTS. The current renderer is typography-led (animated background, captions and narration); it does not generate bespoke AI footage.
+3. `termux/run_pipeline.sh` stores the MP4 in `Movies/FutureDecoded`.
+4. MacroDroid can notify the owner when a new MP4 is ready. The owner reviews the file and decides whether to share it for approval.
+5. `termux/upload_youtube.py` uploads an approved video through the YouTube Data API. It validates portrait/square aspect and duration <= 180 seconds. It defaults to private; public upload requires the exact typed confirmation `PUBLISH PUBLIC` and then `FutureDecoded`.
 
-## Termux
-شغّل `termux/setup.sh` لتثبيت FFmpeg وPython وEdge TTS ونسخ أدوات الرندر والإرسال.
-- `start.sh`: يطلب مسودة من Vercel ثم ينتج MP4.
-- `run_pipeline.sh`: يرندر ويحفظ الملف في Movies/FutureDecoded؛ ويرسل عبر WhatsApp Cloud API فقط إذا كان ملف الإعداد موجوداً.
-- `send_whatsapp.sh`: يرفع MP4 ويرسله عبر Meta Cloud API.
+## Required private configuration
 
-لا تضع أسراراً في GitHub أو المحادثات. لا يمكن إكمال الربط النهائي من دون تفويض مالك حساب Meta وGoogle، أو الوصول إلى الهاتف لتثبيت الماكرو ومنح الأذونات.
+### Vercel Production environment
 
-## لوحة الإدارة القديمة
-تحتوي على واجهة RTL ومهام ومحتوى وموافقات وملخص مالي محلي ومساعد Gemini عبر Cloudflare Worker. بياناتها محفوظة في LocalStorage وليست قاعدة بيانات سحابية مشتركة.
+- `FUTUREDECODED_AGENT_TOKEN`: bearer token used by the Termux client.
+- `GEMINI_API_KEY`: required for automatic brief generation.
+- `YOUTUBE_DATA_API_KEY`: optional public channel/trend sampling. This does not grant private Analytics access.
+- `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_TO`, `WHATSAPP_GRAPH_VERSION`: optional WhatsApp Cloud API delivery from the phone-side script.
+
+### Termux-only YouTube OAuth
+
+Run `bash termux/setup.sh`, then create:
+
+`~/.config/futuredecoded/youtube.env`
+
+from `termux/youtube.env.example`, and set:
+
+- `YOUTUBE_CLIENT_ID`
+- `YOUTUBE_CLIENT_SECRET`
+- `YOUTUBE_REFRESH_TOKEN`
+
+Create an OAuth 2.0 client in Google Cloud Console and add this exact redirect URI if using the Vercel OAuth helper:
+
+`https://ai-business-managerbb.vercel.app/api/futuredecoded/oauth/callback`
+
+The Vercel OAuth callback currently displays the refresh token once for the owner to copy; it does not persist the token. Store it only in the private Termux config file. Never put secrets in GitHub or this chat.
+
+## Termux commands
+
+- `bash termux/setup.sh` — install FFmpeg, Python, Edge TTS and Google upload libraries; copy scripts.
+- `bash ~/FutureDecoded/start.sh` — request a new brief and render the MP4.
+- `python ~/FutureDecoded/upload_youtube.py ~/FutureDecoded/inbox/latest-response.json /storage/emulated/0/Movies/FutureDecoded/<video>.mp4` — review metadata and upload. Public publishing requires two explicit confirmations.
+
+The generated MP4 is saved in `/storage/emulated/0/Movies/FutureDecoded`.
+
+## WhatsApp approval limitation
+
+WhatsApp Cloud API outbound delivery is optional and requires a Meta app, an approved recipient, and credentials. A real reply-driven approval workflow also needs a public Meta webhook and durable state storage. The current Termux sender can deliver the video, but it does not yet process inbound APPROVE/REVISE replies. Until that is implemented and tested, the owner must approve locally before upload.
+
+## Current implementation boundaries
+
+- The backend does not claim to read private YouTube Analytics without owner OAuth.
+- No autonomous public publishing is enabled.
+- The local renderer is an inexpensive fallback, not a substitute for InVideo's generated stock/AI footage.
+- The legacy dashboard stores some data in browser LocalStorage; it is not a shared database.
+- Real external account credentials and owner consent cannot be generated by this repository.
