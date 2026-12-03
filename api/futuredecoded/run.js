@@ -1,0 +1,125 @@
+const CHANNEL_URL = "https://youtube.com/@futuredecoded-q7u";
+const MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+const MAX_BODY = 12000;
+
+function json(res, status = 200) {
+  return new Response(JSON.stringify(res), {
+    status,
+    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }
+  });
+}
+
+function safeEqual(a, b) {
+  if (typeof a !== "string" || typeof b !== "string" || a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+async function youtubeContext(apiKey) {
+  if (!apiKey) return { available: false, note: "YOUTUBE_DATA_API_KEY is not configured; public trend sampling is unavailable." };
+  const channelUrl = new URL("https://www.googleapis.com/youtube/v3/channels");
+  channelUrl.search = new URLSearchParams({ part: "snippet,statistics,contentDetails", forHandle: "@futuredecoded-q7u", key: apiKey });
+  const channelResponse = await fetch(channelUrl, { signal: AbortSignal.timeout(12000) });
+  const channelData = await channelResponse.json();
+  if (!channelResponse.ok) throw new Error("YouTube channel lookup failed: " + (channelData?.error?.message || channelResponse.status));
+  const channel = channelData.items?.[0];
+  if (!channel) return { available: true, channel_found: false, note: "The YouTube API did not resolve the configured handle." };
+
+  const searchUrl = new URL("https://www.googleapis.com/youtube/v3/search");
+  searchUrl.search = new URLSearchParams({
+    part: "snippet", type: "video", order: "viewCount", maxResults: "12",
+    publishedAfter: new Date(Date.now() - 30 * 86400000).toISOString(),
+    q: "AI technology science future explained", key: apiKey
+  });
+  const searchResponse = await fetch(searchUrl, { signal: AbortSignal.timeout(12000) });
+  const searchData = await searchResponse.json();
+  if (!searchResponse.ok) throw new Error("YouTube trend lookup failed: " + (searchData?.error?.message || searchResponse.status));
+  return {
+    available: true,
+    channel: {
+      title: channel.snippet?.title || "FutureDecoded",
+      description: (channel.snippet?.description || "").slice(0, 1200),
+      subscriber_count: channel.statistics?.subscriberCount || null,
+      total_views: channel.statistics?.viewCount || null,
+      video_count: channel.statistics?.videoCount || null
+    },
+    recent_high_view_search_sample: (searchData.items || []).map(item => ({
+      title: item.snippet?.title || "",
+      channel: item.snippet?.channelTitle || "",
+      published_at: item.snippet?.publishedAt || "",
+      description: (item.snippet?.description || "").slice(0, 240),
+      video_id: item.id?.videoId || ""
+    }))
+  };
+}
+
+export default async function handler(request) {
+  if (request.method !== "POST") return json({ error: "Method not allowed. Use POST." }, 405);
+  const expected = process.env.FUTUREDECODED_AGENT_TOKEN;
+  const supplied = (request.headers.get("authorization") || "").replace(/^Bearer\\s+/i, "");
+  if (!expected || !safeEqual(supplied, expected)) return json({ error: "Unauthorized. Configure FUTUREDECODED_AGENT_TOKEN in Vercel and send it as a Bearer token." }, 401);
+
+  const declaredLength = Number(request.headers.get("content-length") || 0);
+  if (declaredLength > MAX_BODY) return json({ error: "Request too large." }, 413);
+  let body;
+  try { body = await request.json(); } catch { return json({ error: "Invalid JSON body." }, 400); }
+  if (body.channel_url && body.channel_url !== CHANNEL_URL) return json({ error: "This endpoint is configured only for FutureDecoded." }, 400);
+
+  const geminiKey = process.env.GEMINI_API_KEY;
+  if (!geminiKey) return json({ error: "AI is not configured yet. Add GEMINI_API_KEY as an encrypted Vercel environment variable." }, 503);
+
+  try {
+    const youtube = await youtubeContext(process.env.YOUTUBE_DATA_API_KEY || "");
+    const prompt = `You are the FutureDecoded Shorts editorial and production team. Work as 12 coordinated specialists: Trend Scout, Market & Monetization Analyst, Retention Analyst, Audience Strategist, Idea Director, Fact Checker, Hook Writer, English Scriptwriter, Storyboard Artist, Visual Director, Editor/Sound Director, and Quality/SEO Reviewer.
+
+Channel: FutureDecoded
+Channel URL: ${CHANNEL_URL}
+Format: English YouTube Short, 9:16, 30-60 seconds (target 55 seconds).
+Goal: sustainable views, audience retention, originality, advertiser suitability, and monetization readiness.
+Live/public context: ${JSON.stringify(youtube)}
+Rules:
+- Use only evidence present in the supplied context; label assumptions and uncertainty.
+- Do not invent private YouTube Analytics metrics, trends, sources, view counts, or audience demographics.
+- Public channel statistics are not private YouTube Analytics. Clearly state that private analytics require YouTube OAuth and owner authorization.
+- Prefer a distinct, visually explainable topic and a strong honest hook; no misleading clickbait.
+- Script must be natural spoken English, about 110-140 words, timed for 50-60 seconds.
+- Provide a timed storyboard with 6-10 scenes, each with original visual direction and caption.
+- No copyrighted clips, copyrighted music, or copied competitor scripts.
+- Do not claim an MP4 has been rendered. Return a production-ready brief only.
+- Never upload or publish. Human approval is mandatory.
+Return valid JSON only, with keys: status, selected_idea, rationale, audience, evidence_and_uncertainty, scorecard (demand, competition_opportunity, advertiser_suitability, repeatability, production_feasibility each 1-10 with explanation), hooks (3), chosen_hook, script, storyboard (array of {start,end,voiceover,visual_prompt,on_screen_caption}), title, description, hashtags (array), fact_check (array of {claim,verification_needed,suggested_source}), editing_notes, estimated_duration_seconds, approval_required, publish_automatically.
+Set status to "draft_ready"; approval_required true; publish_automatically false.`;
+
+    const upstream = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(MODEL) + ":generateContent?key=" + encodeURIComponent(geminiKey), {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        contents: [{ role: "user", parts: [{ text: prompt }] }],
+        generationConfig: { temperature: 0.65, maxOutputTokens: 6000, responseMimeType: "application/json" }
+      }),
+      signal: AbortSignal.timeout(55000)
+    });
+    const payload = await upstream.json();
+    if (!upstream.ok) return json({ error: "Gemini request failed.", provider_status: upstream.status, details: payload?.error?.message || "Unknown provider error." }, 502);
+    const text = (payload?.candidates?.[0]?.content?.parts || []).map(part => part.text || "").join("").trim();
+    if (!text) return json({ error: "Gemini returned an empty response." }, 502);
+    let production;
+    try { production = JSON.parse(text); }
+    catch { return json({ error: "AI returned malformed JSON.", raw_output: text.slice(0, 12000) }, 502); }
+
+    return json({
+      ok: true,
+      channel: CHANNEL_URL,
+      created_at: new Date().toISOString(),
+      youtube_context: youtube,
+      production,
+      media_status: "not_rendered",
+      media_note: "This deployment creates the researched script and production brief. MP4 rendering still requires a connected video-rendering provider and its credentials.",
+      approval_required: true,
+      publish_automatically: false
+    });
+  } catch (error) {
+    return json({ error: "FutureDecoded pipeline failed.", details: String(error?.message || error) }, 502);
+  }
+}
