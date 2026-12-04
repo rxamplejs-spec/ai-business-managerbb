@@ -1,75 +1,48 @@
 # AI Business Manager — FutureDecoded
 
-لوحة إدارة لمشروع محتوى رقمي، مع Backend خاص بقناة FutureDecoded.
+لوحة إدارة لمشروع FutureDecoded، مع Backend على Vercel وخط إنتاج Shorts يعمل عبر GitHub Actions.
 
-## FutureDecoded pipeline
+## Current production flow
 
-1. `POST /api/futuredecoded/run` generates an English Shorts production brief with Gemini. It can sample public YouTube channel/trend data only when `YOUTUBE_DATA_API_KEY` is configured.
-2. `termux/render_short.py` creates a vertical MP4 locally using FFmpeg and Edge TTS. The current renderer is typography-led (animated background, captions and narration); it does not generate bespoke AI footage.
-3. `termux/run_pipeline.sh` stores the MP4 in `Movies/FutureDecoded`.
-4. MacroDroid can notify the owner when a new MP4 is ready. The owner reviews the file and decides whether to share it for approval.
-5. `termux/upload_youtube.py` uploads an approved video through the YouTube Data API. It validates portrait/square aspect and duration <= 180 seconds. It defaults to private; public upload requires the exact typed confirmation `PUBLISH PUBLIC` and then `FutureDecoded`.
+1. The manual GitHub Actions workflow runs the 12-specialist research and script pipeline.
+2. It creates an evidence-gated English Shorts script, fact-check records, seven 8-second vertical scene prompts, and editorial captions.
+3. PixVerse API generation is a separate, explicit opt-in step. It is OFF by default and requires a GitHub Actions secret named \`PIXVERSE_API_KEY\`.
+4. When the owner enables the workflow input \`generate_pixverse_video\`, the renderer checks the API credit balance and configured budget, generates seven 8-second clips at 720p, adds English Edge TTS narration and captions, and assembles a 55-second MP4.
+5. The MP4 and research package are stored as a GitHub Actions artifact for 14 days. The artifact is a draft, not a published video.
 
-## Required private configuration
+## PixVerse API setup
 
-### Vercel Production environment
+- API platform: https://platform.pixverse.ai
+- Create an API key in the PixVerse API Platform and add it to GitHub repository Settings → Secrets and variables → Actions as \`PIXVERSE_API_KEY\`.
+- PixVerse Web/App credits and API credits are separate. A mobile-app free allowance does not automatically cover API generation.
+- API access may require developer qualification/review.
+- At the documented V6 720p no-audio reference rate, seven 8-second clips estimate to about 504 API credits. Actual charges are determined by the API response and billing ledger.
+- Paid generation is OFF by default. Each run must be explicitly enabled, and the workflow enforces a maximum estimated-credit cap.
 
-- `FUTUREDECODED_AGENT_TOKEN`: bearer token used by the Termux client.
-- `GEMINI_API_KEY`: required for automatic brief generation.
-- `YOUTUBE_DATA_API_KEY`: optional public channel/trend sampling. This does not grant private Analytics access.
-- `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_TO`, `WHATSAPP_GRAPH_VERSION`: optional WhatsApp Cloud API delivery from the phone-side script.
+See \`FUTUREDECODED_SETUP.md\` for the setup checklist and constraints.
 
-### Termux-only YouTube OAuth
+## YouTube connection
 
-Run `bash termux/setup.sh`, then create:
+The channel is already connected through Windsor.ai. Its upload action accepts a publicly accessible video URL (up to 100 MB), not a GitHub Actions artifact. A temporary/private hosting handoff still needs to be configured before automatic upload can be completed.
 
-`~/.config/futuredecoded/youtube.env`
+The system never publishes automatically. Every generated video remains a draft until the owner reviews it and explicitly approves the upload/publish action.
 
-from `termux/youtube.env.example`, and set:
+## Endpoints
 
-- `YOUTUBE_CLIENT_ID`
-- `YOUTUBE_CLIENT_SECRET`
-- `YOUTUBE_REFRESH_TOKEN`
+- \`GET /api/futuredecoded/health\`: integration status without exposing secrets.
+- \`POST /api/futuredecoded/run\`: authenticated Gemini Shorts production brief.
+- \`POST /api/futuredecoded/revise\`: authenticated revision using owner feedback.
 
-Create an OAuth 2.0 client in Google Cloud Console and add this exact redirect URI if using the Vercel OAuth helper:
+## Other configuration
 
-`https://ai-business-managerbb.vercel.app/api/futuredecoded/oauth/callback`
+GitHub Actions secrets:
+- \`GEMINI_API_KEY\` — required for research and script generation.
+- \`PIXVERSE_API_KEY\` — required only for the explicitly approved PixVerse render step.
+- \`YOUTUBE_DATA_API_KEY\` — optional public YouTube search sampling.
+- \`TELEGRAM_BOT_TOKEN\` and \`TELEGRAM_CHAT_ID\` — optional text notifications.
 
-The Vercel OAuth callback currently displays the refresh token once for the owner to copy; it does not persist the token. Store it only in the private Termux config file. Never put secrets in GitHub or this chat.
+Vercel production variables:
+- \`FUTUREDECODED_AGENT_TOKEN\`
+- \`GEMINI_API_KEY\`
 
-## Termux commands
-
-- `bash termux/setup.sh` — install FFmpeg, Python, Edge TTS and Google upload libraries; copy scripts.
-- `bash ~/FutureDecoded/start.sh` — request a new brief and render the MP4.
-- `python ~/FutureDecoded/upload_youtube.py ~/FutureDecoded/inbox/latest-response.json /storage/emulated/0/Movies/FutureDecoded/<video>.mp4` — review metadata and upload. Public publishing requires two explicit confirmations.
-
-The generated MP4 is saved in `/storage/emulated/0/Movies/FutureDecoded`.
-
-## WhatsApp approval limitation
-
-WhatsApp Cloud API outbound delivery is optional and requires a Meta app, an approved recipient, and credentials. A real reply-driven approval workflow also needs a public Meta webhook and durable state storage. The current Termux sender can deliver the video, but it does not yet process inbound APPROVE/REVISE replies. Until that is implemented and tested, the owner must approve locally before upload.
-
-## Current implementation boundaries
-
-- The backend does not claim to read private YouTube Analytics without owner OAuth.
-- No autonomous public publishing is enabled.
-- The local renderer is an inexpensive fallback, not a substitute for InVideo's generated stock/AI footage.
-- The legacy dashboard stores some data in browser LocalStorage; it is not a shared database.
-- Real external account credentials and owner consent cannot be generated by this repository.
-
-
-## Daily draft schedule
-
-The GitHub Actions workflow `.github/workflows/daily-shorts.yml` is scheduled daily at 16:17 UTC (18:17 Egypt time) and also runs when production code changes. It performs 12 Gemini specialist passes, synthesizes a structured English Shorts package, renders a vertical MP4 with Edge TTS + FFmpeg, and stores the MP4 plus JSON/Markdown review files as a GitHub Actions artifact for 14 days. It does not upload or publish to YouTube.
-
-Before the workflow can run, the Gemini API key must exist as a GitHub Actions repository secret named `GEMINI_API_KEY` (the Vercel environment variable is separate and is not automatically shared with GitHub):
-1. Open the repository Settings.
-2. Open Secrets and variables → Actions.
-3. Select New repository secret.
-4. Name it `GEMINI_API_KEY` and paste the key directly into GitHub (never into chat or source code).
-
-Optional secrets:
-- `YOUTUBE_DATA_API_KEY` enables public YouTube search sampling.
-- `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` enable Telegram notifications.
-
-The workflow uses safe defaults when optional repository variables are unset. It stops with an explicit setup error if `GEMINI_API_KEY` is missing. The MP4 is typography-led with narration and captions; it does not yet create AI-generated images or video footage. YouTube OAuth upload, private Analytics, WhatsApp inbound approval, and automatic public publishing remain disabled.
+Private YouTube Analytics and direct YouTube OAuth upload are not configured through the Vercel app. Do not put credentials in source code or chat.
