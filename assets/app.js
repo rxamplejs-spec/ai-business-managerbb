@@ -59,8 +59,9 @@ async function refreshIntegrations(){
    ['رفع YouTube', 'الحساب متصل عبر Windsor؛ يتطلب رابط فيديو عام',false]
   ];
   box.innerHTML=rows.map(([name,value,ok])=>'<div class="task"><span>'+escapeHtml(name)+'<small>'+escapeHtml(value)+'</small></span><span class="pill '+(ok?'green':'amber')+'">'+(ok?'جاهز':'يحتاج عمل')+'</span></div>').join('');
-  if(!s.youtube_oauth_configured){note.textContent='ربط YouTube OAuth لن يكتمل حتى تُضاف YOUTUBE_CLIENT_ID وYOUTUBE_CLIENT_SECRET في Vercel، ثم تتم موافقة Google على القناة.';link.hidden=false}
-  else{note.textContent='بيانات OAuth موجودة. افتح رابط الربط ووافق من حساب القناة.';link.hidden=false}
+  if(!s.youtube_oauth_client_configured){note.textContent='ربط YouTube OAuth متوقف حتى تُضاف YOUTUBE_CLIENT_ID وYOUTUBE_CLIENT_SECRET في Vercel. لن نعرض رابطًا غير جاهز.';link.hidden=true}
+  else if(!s.youtube_oauth_configured){note.textContent='بيانات تطبيق Google موجودة. أكمل موافقة حساب القناة من رابط الربط، ثم احفظ refresh token في Vercel.';link.hidden=false}
+  else{note.textContent='YouTube OAuth مكتمل حسب إعدادات Vercel.';link.hidden=false}
  }catch(e){box.innerHTML='<p class="hint">تعذر قراءة حالة Backend: '+escapeHtml(e.message)+'</p>'}
 }
 $('refreshIntegrations')?.addEventListener('click',refreshIntegrations);
