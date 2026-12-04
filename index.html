@@ -50,6 +50,13 @@
         <article class="panel" id="finance"><div class="section-head"><div><span class="eyebrow">FINANCE</span><h3>ملخص مالي</h3></div></div><div class="finance-row"><span>الإيرادات</span><strong id="revenue">0 ج.م</strong></div><div class="finance-row"><span>المصروفات</span><strong id="expenses">0 ج.م</strong></div><div class="finance-row total"><span>صافي الربح</span><strong id="profit">0 ج.م</strong></div><p class="hint">سجّل الأرقام الفعلية فقط. لا توجد أرباح مضمونة.</p></article>
         <article class="panel" id="settings"><div class="section-head"><div><span class="eyebrow">CONNECTION</span><h3>إعداد اتصال الذكاء الاصطناعي</h3></div></div><label>رابط Cloudflare Worker<input id="workerUrl" type="url" placeholder="https://اسم-الخدمة.اسمك.workers.dev"></label><button class="secondary" id="saveSettings" type="button">حفظ الاتصال</button><div class="setting"><span>النشر التلقائي</span><b class="off">متوقف</b></div><div class="setting"><span>الإنفاق والتعاقدات</span><b class="off">متوقف</b></div><div class="setting"><span>موافقة المدير</span><b class="on">مطلوبة</b></div><p class="hint">مفتاح Gemini يُحفظ داخل Cloudflare Worker كـ Secret، وليس في هذه الصفحة أو GitHub.</p></article>
       </section>
+      <section class="panel" id="integrations">
+        <div class="section-head"><div><span class="eyebrow">LIVE CONNECTION CHECK</span><h3>حالة ربط FutureDecoded</h3></div><button class="secondary" id="refreshIntegrations" type="button">تحديث الحالة</button></div>
+        <p class="hint">هذه الحالة تُقرأ مباشرة من Backend المنشور. اتصال Higgsfield داخل ChatGPT لا يعني أن Vercel يملك API credentials خاصة به.</p>
+        <div id="integrationStatus" class="task-list"><p class="hint">جارٍ فحص الاتصالات…</p></div>
+        <p id="integrationNote" class="hint" aria-live="polite"></p>
+        <a class="secondary" href="https://ai-business-managerbb.vercel.app/api/futuredecoded/oauth/start" target="_blank" rel="noopener" id="youtubeOAuthLink">بدء ربط YouTube OAuth</a>
+      </section>
       <footer>AI Business Manager · نسخة تأسيسية متصلة بمساعد Gemini عند إعداد Worker · راجع كل المخرجات قبل استخدامها.</footer>
     </main>
   </div>
