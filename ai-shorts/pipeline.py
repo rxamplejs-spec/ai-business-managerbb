@@ -54,7 +54,11 @@ def gemini(prompt, max_tokens=2400, temperature=0.6, json_mode=False):
             break
         except RuntimeError as exc:
             message = str(exc)
-            transient = any(f"HTTP {code}" in message for code in (429, 500, 502, 503, 504))
+            transient = (
+                any(f"HTTP {code}" in message for code in (429, 500, 502, 503, 504))
+                or "timed out" in message.lower()
+                or "network error" in message.lower()
+            )
             if not transient or attempt == 4:
                 raise
             delay = min(30, 3 * (2 ** attempt))
