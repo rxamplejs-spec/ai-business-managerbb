@@ -1,4 +1,4 @@
-name: Validate FutureDecoded PixVerse Code
+name: Validate FutureDecoded Production Code
 
 on:
   push:
@@ -21,6 +21,11 @@ jobs:
           python-version: "3.12"
       - name: Compile Python production scripts
         run: python -m py_compile ai-shorts/pipeline.py ai-shorts/pixverse_render.py
+      - name: Check JavaScript syntax
+        run: |
+          for file in api/futuredecoded/*.js assets/*.js worker/src/*.js; do
+            [ -f "$file" ] && node --check "$file"
+          done
       - name: Validate workflow YAML syntax
         run: |
           python -m pip install --quiet pyyaml
