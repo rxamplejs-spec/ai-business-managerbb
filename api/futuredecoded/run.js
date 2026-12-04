@@ -94,11 +94,12 @@ Rules:
 - Public channel statistics are not private YouTube Analytics. Clearly state that private analytics require YouTube OAuth and owner authorization.
 - Prefer a distinct, visually explainable topic and a strong honest hook; no misleading clickbait.
 - Script must be natural spoken English, about 110-140 words, timed for 50-60 seconds.
-- Provide a timed storyboard with 6-10 scenes, each with original visual direction and caption.
+- Provide exactly 7 timed storyboard scenes, each exactly 8 seconds (0-8 through 48-56), with original visual direction, caption, and a complete standalone Google Flow video prompt.
 - No copyrighted clips, copyrighted music, or copied competitor scripts.
-- Do not claim an MP4 has been rendered. Return a production-ready brief only.
+- Each flow_prompt must be a complete 8-second vertical 9:16 cinematic prompt with subject, action, environment, camera movement, lens, lighting, atmosphere, realistic motion and continuity. No generated text, subtitles, logos, UI or captions; add captions in editing.
+- Do not claim an MP4 has been rendered. Return a Google Flow-ready prompt package only.
 - Never upload or publish. Human approval is mandatory.
-Return valid JSON only, with keys: status, selected_idea, rationale, audience, evidence_and_uncertainty, scorecard (demand, competition_opportunity, advertiser_suitability, repeatability, production_feasibility each 1-10 with explanation), hooks (3), chosen_hook, script, storyboard (array of {start,end,voiceover,visual_prompt,on_screen_caption}), title, description, hashtags (array), fact_check (array of {claim,verification_needed,suggested_source}), editing_notes, estimated_duration_seconds, approval_required, publish_automatically.
+Return valid JSON only, with keys: status, selected_idea, rationale, audience, evidence_and_uncertainty, scorecard (demand, competition_opportunity, advertiser_suitability, repeatability, production_feasibility each 1-10 with explanation), hooks (3), chosen_hook, script, flow_visual_style, continuity_bible, storyboard (array of {start,end,voiceover,visual_prompt,flow_prompt,on_screen_caption}), title, description, hashtags (array), fact_check (array of {claim,verification_needed,suggested_source}), editing_notes, estimated_duration_seconds, approval_required, publish_automatically.
 Set status to "draft_ready"; approval_required true; publish_automatically false.`;
 
     const upstream = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(MODEL) + ":generateContent?key=" + encodeURIComponent(geminiKey), {
@@ -124,8 +125,22 @@ Set status to "draft_ready"; approval_required true; publish_automatically false
       created_at: new Date().toISOString(),
       youtube_context: youtube,
       production,
-      media_status: "not_rendered",
-      media_note: "This deployment creates the researched script and production brief. MP4 rendering still requires a connected video-rendering provider and its credentials.",
+      google_flow_pack: {
+        platform: "Google Flow",
+        aspect_ratio: "9:16",
+        clip_duration_seconds: 8,
+        generated_sequence_seconds: 56,
+        final_target_seconds: 55,
+        global_style: production.flow_visual_style || "",
+        continuity_bible: production.continuity_bible || "",
+        clips: (production.storyboard || []).map((scene, index) => ({
+          clip: index + 1, start: index * 8, end: (index + 1) * 8,
+          duration_seconds: 8, prompt: scene.flow_prompt || scene.visual_prompt,
+          voiceover: scene.voiceover || "", on_screen_caption: scene.on_screen_caption || ""
+        }))
+      },
+      media_status: "google_flow_prompt_pack_ready",
+      media_note: "This endpoint creates the Google Flow prompts, not the video file. Google Flow is a browser-based product; this project has no official Flow API connection. An eligible operator must generate and download the seven clips in Flow, assemble/trim them to 55 seconds, then upload the final file.",
       approval_required: true,
       publish_automatically: false
     });
