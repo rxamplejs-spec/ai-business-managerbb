@@ -46,3 +46,12 @@ Vercel production variables:
 - \`GEMINI_API_KEY\`
 
 Private YouTube Analytics and direct YouTube OAuth upload are not configured through the Vercel app. Do not put credentials in source code or chat.
+
+
+## Higgsfield production path (current)
+- The ChatGPT Higgsfield connection is available for interactive generation; it is not a server-side API credential for Vercel.
+- The Vercel `/api/futuredecoded/run` endpoint now prepares a research-backed Higgsfield Seedance 2.5 prompt pack (7 vertical scenes) and does not spend media credits.
+- Each clip must be generated through the connected Higgsfield workflow after checking the credit estimate. A 55-second Short is assembled from scene clips and reviewed before upload.
+- The YouTube account is connected through Windsor.ai, but its uploader accepts a publicly accessible video URL (maximum 100 MB). The project still needs a secure temporary media handoff before the assistant can upload the final file.
+- YouTube OAuth in Vercel is not configured yet; private Analytics and direct server-side YouTube upload are not ready.
+- No automatic public publishing is enabled. Human approval remains mandatory.
