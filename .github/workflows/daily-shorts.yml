@@ -27,11 +27,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
-      PIXVERSE_API_KEY: \${{ secrets.PIXVERSE_API_KEY }}
+      PIXVERSE_API_KEY: ${{ secrets.PIXVERSE_API_KEY }}
       PIXVERSE_MODEL: v6
       PIXVERSE_QUALITY: 720p
-      PIXVERSE_MAX_CREDITS: \${{ inputs.max_pixverse_credits || '600' }}
-      PIXVERSE_CONFIRM_SPEND: \${{ inputs.generate_pixverse_video && 'YES' || 'NO' }}
+      PIXVERSE_MAX_CREDITS: ${{ inputs.max_pixverse_credits || '600' }}
+      PIXVERSE_CONFIRM_SPEND: ${{ inputs.generate_pixverse_video && 'YES' || 'NO' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -46,24 +46,24 @@ jobs:
 
       - name: Generate evidence-gated script and storyboard
         env:
-          GEMINI_API_KEY: \${{ secrets.GEMINI_API_KEY }}
-          YOUTUBE_DATA_API_KEY: \${{ secrets.YOUTUBE_DATA_API_KEY }}
-          TELEGRAM_BOT_TOKEN: \${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_CHAT_ID: \${{ secrets.TELEGRAM_CHAT_ID }}
-          SHORTS_NICHE: \${{ vars.SHORTS_NICHE || 'animated POV mysteries, forbidden places, and hidden-history mini-stories' }}
-          SHORTS_LANGUAGE: \${{ vars.SHORTS_LANGUAGE || 'English' }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          YOUTUBE_DATA_API_KEY: ${{ secrets.YOUTUBE_DATA_API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          SHORTS_NICHE: ${{ vars.SHORTS_NICHE || 'animated POV mysteries, forbidden places, and hidden-history mini-stories' }}
+          SHORTS_LANGUAGE: ${{ vars.SHORTS_LANGUAGE || 'English' }}
           SHORTS_DURATION_SECONDS: "55"
-          GEMINI_MODEL: \${{ vars.GEMINI_MODEL || 'gemini-3.5-flash-lite' }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-3.5-flash-lite' }}
         run: python ai-shorts/pipeline.py
 
       - name: Stop if paid video generation was requested but the PixVerse key is missing
-        if: \${{ inputs.generate_pixverse_video && env.PIXVERSE_API_KEY == '' }}
+        if: ${{ inputs.generate_pixverse_video && env.PIXVERSE_API_KEY == '' }}
         run: |
           echo "PIXVERSE_API_KEY is missing. Add the key from platform.pixverse.ai as a GitHub Actions secret."
           exit 1
 
       - name: Install video assembly tools
-        if: \${{ inputs.generate_pixverse_video }}
+        if: ${{ inputs.generate_pixverse_video }}
         run: |
           sudo apt-get update
           sudo apt-get install -y ffmpeg
@@ -71,7 +71,7 @@ jobs:
           pip install edge-tts
 
       - name: Generate PixVerse scenes and assemble 55-second MP4
-        if: \${{ inputs.generate_pixverse_video && env.PIXVERSE_API_KEY != '' }}
+        if: ${{ inputs.generate_pixverse_video && env.PIXVERSE_API_KEY != '' }}
         env:
           PIXVERSE_TTS_VOICE: en-US-GuyNeural
         run: python ai-shorts/pixverse_render.py
@@ -80,7 +80,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: futuredecoded-pixverse-\${{ github.run_number }}
+          name: futuredecoded-pixverse-${{ github.run_number }}
           path: output/
           if-no-files-found: warn
           retention-days: 14
