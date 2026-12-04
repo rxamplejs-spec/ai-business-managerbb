@@ -83,7 +83,9 @@ export default async function handler(request, response) {
 
 Channel: FutureDecoded
 Channel URL: ${CHANNEL_URL}
-Format: English YouTube Short, 9:16, 30-60 seconds (target 55 seconds).\nPreferred niche: ${NICHE}\nHistorical channel learnings: ${CHANNEL_LEARNINGS}
+Format: English YouTube Short, 9:16, 30-60 seconds (target 55 seconds).
+Preferred niche: ${NICHE}
+Historical channel learnings: ${CHANNEL_LEARNINGS}
 Goal: sustainable views, audience retention, originality, advertiser suitability, and monetization readiness.
 Live/public context: ${JSON.stringify(youtube)}
 Rules:
