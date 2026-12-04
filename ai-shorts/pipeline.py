@@ -151,7 +151,7 @@ Reports: {json.dumps(reports, ensure_ascii=False)}
 Return valid JSON only with keys: selected_idea, rationale, audience, evidence_and_uncertainty, script, pixverse_visual_style, continuity_bible, storyboard, title, description, hashtags, fact_check, editing_notes, estimated_duration_seconds.
 Requirements:
 - English spoken script: 110-140 words, accurate, compelling and natural.
-- storyboard: exactly 7 scenes, each exactly 8 seconds (0-8, 8-16, ... 48-56), with numeric start/end, voiceover, visual_prompt, pixverse_prompt, and on_screen_caption. The generated Flow clips total 56 seconds; final editor trims to 55 seconds.
+- storyboard: exactly 7 scenes, each exactly 8 seconds (0-8, 8-16, ... 48-56), with numeric start/end, voiceover, visual_prompt, pixverse_prompt, and on_screen_caption. The generated PixVerse clips total 56 seconds; final editor trims to 55 seconds.
 - title <= 100 chars; description <= 4500 chars; hashtags array of 3-5 strings without #.
 - Use the enabled Google Search grounding tool to research the selected topic before writing. Prefer official institutions, peer-reviewed research, reputable museums and established publishers.
 - fact_check must be an array of objects with claim, source_url, verification_status, and note. Every source_url must be copied exactly from a Google Search grounding source returned for this response. Never invent a URL or mark a claim verified without supporting search evidence.
@@ -161,7 +161,7 @@ Requirements:
 - Keep monetization suitability and viewer retention in mind; do not promise views or revenue."""
     raw, grounded_sources = gemini(prompt, max_tokens=6000, temperature=0.6, json_mode=True, google_search=True, return_sources=True)
     if not grounded_sources:
-        raise RuntimeError("Google Search grounding returned no source URLs; refusing to export an unverified Flow pack.")
+        raise RuntimeError("Google Search grounding returned no source URLs; refusing to export an unverified PixVerse pack.")
     try:
         production = json.loads(raw)
     except json.JSONDecodeError as exc:
@@ -178,7 +178,7 @@ Requirements:
             or item.get("source_url") not in grounded_urls
             or item.get("verification_status") != "verified"
         ):
-            raise RuntimeError("Evidence gate blocked production: every factual claim needs a matching Google Search grounding URL and verified status. No Flow pack was exported.")
+            raise RuntimeError("Evidence gate blocked production: every factual claim needs a matching Google Search grounding URL and verified status. No PixVerse pack was exported.")
     production["grounding_sources"] = grounded_sources
     for key in ("script","storyboard","title","description"):
         if not production.get(key):
@@ -251,10 +251,10 @@ Draft: {json.dumps(production, ensure_ascii=False)}"""
     brief.write_text(json.dumps(package, ensure_ascii=False, indent=2), encoding="utf-8")
     (OUT/"latest-production.json").write_text(json.dumps(package, ensure_ascii=False, indent=2), encoding="utf-8")
     (OUT/"pixverse-prompts.json").write_text(json.dumps(pixverse_pack, ensure_ascii=False, indent=2), encoding="utf-8")
-    flow_md = ["# FutureDecoded — PixVerse shot prompts", f"**Topic:** {production.get('selected_idea', NICHE)}", "**Format:** 9:16 vertical", "**Plan:** 7 clips × 8 seconds = 56 seconds; trim final sequence to 55 seconds.", "", "## Global visual style", pixverse_pack["global_style"], "", "## Continuity bible", pixverse_pack["continuity_bible"]]
+    pixverse_md = ["# FutureDecoded — PixVerse shot prompts", f"**Topic:** {production.get('selected_idea', NICHE)}", "**Format:** 9:16 vertical", "**Plan:** 7 clips × 8 seconds = 56 seconds; trim final sequence to 55 seconds.", "", "## Global visual style", pixverse_pack["global_style"], "", "## Continuity bible", pixverse_pack["continuity_bible"]]
     for clip in pixverse_pack["clips"]:
-        flow_md += ["", f"## Clip {clip['clip']} — {clip['start']}–{clip['end']}s", f"**Voiceover:** {clip['voiceover']}", f"**Caption for editor only:** {clip['on_screen_caption']}", "", "### Paste into PixVerse", clip["prompt"]]
-    (OUT/"pixverse-prompts.md").write_text("\n".join(flow_md), encoding="utf-8")
+        pixverse_md += ["", f"## Clip {clip['clip']} — {clip['start']}–{clip['end']}s", f"**Voiceover:** {clip['voiceover']}", f"**Caption for editor only:** {clip['on_screen_caption']}", "", "### Paste into PixVerse", clip["prompt"]]
+    (OUT/"pixverse-prompts.md").write_text("\n".join(pixverse_md), encoding="utf-8")
     md = [f"# FutureDecoded Shorts Draft — {stamp}", f"**Topic:** {production.get('selected_idea', NICHE)}", f"**Target:** {DURATION} seconds", "**Status:** Draft only. Human approval required. Not uploaded or published.", "", "## Script", production["script"], "", "## Fact check"]
     for claim in production.get("fact_check", []):
         md.append("- " + (json.dumps(claim, ensure_ascii=False) if isinstance(claim, dict) else str(claim)))
