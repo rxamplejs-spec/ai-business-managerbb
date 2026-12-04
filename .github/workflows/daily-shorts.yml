@@ -1,25 +1,46 @@
-name: Daily AI Shorts Draft
+name: FutureDecoded Daily Shorts Production
 
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - "ai-shorts/**"
+      - "termux/render_short.py"
+      - ".github/workflows/daily-shorts.yml"
   schedule:
     - cron: "17 16 * * *"
 
 permissions:
   contents: read
 
+concurrency:
+  group: futuredecoded-daily-production
+  cancel-in-progress: false
+
 jobs:
-  create-draft:
+  produce-short:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 35
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Generate 12-agent draft
+
+      - name: Install FFmpeg and fonts
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-dejavu-core
+
+      - name: Install narration renderer
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install edge-tts
+
+      - name: Generate the 12-agent brief and render MP4
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           YOUTUBE_DATA_API_KEY: ${{ secrets.YOUTUBE_DATA_API_KEY }}
@@ -30,9 +51,12 @@ jobs:
           SHORTS_DURATION_SECONDS: ${{ vars.SHORTS_DURATION_SECONDS || '55' }}
           GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-2.5-flash' }}
         run: python ai-shorts/pipeline.py
-      - name: Upload draft package
+
+      - name: Upload MP4 and production package
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: daily-shorts-draft
+          name: futuredecoded-short-${{ github.run_number }}
           path: output/
+          if-no-files-found: warn
           retention-days: 14
