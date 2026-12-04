@@ -72,7 +72,11 @@ def main():
     clips_dir = OUT / "pixverse-clips"
     clips_dir.mkdir(parents=True, exist_ok=True)
     clip_paths, tasks = [], []
+    accounted_credits = 0
+    estimated_per_clip = CLIP_SECONDS * ESTIMATED_CREDITS_PER_SECOND
     for index, scene in enumerate(scenes, 1):
+        if accounted_credits + estimated_per_clip > MAX_CREDITS:
+            raise RuntimeError(f\"Credit budget guard stopped before scene {index}; estimated/accounted usage would exceed {MAX_CREDITS} credits.\")
         prompt = str(scene.get("pixverse_prompt") or scene.get("flow_prompt") or scene.get("visual_prompt") or "").strip()
         if not prompt:
             raise RuntimeError(f"Scene {index} has no video prompt.")
