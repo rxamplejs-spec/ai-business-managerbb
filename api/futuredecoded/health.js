@@ -15,7 +15,6 @@ export default function handler(request, response) {
     process.env.YOUTUBE_CLIENT_SECRET &&
     process.env.YOUTUBE_REFRESH_TOKEN
   );
-  const pixverseConfigured = Boolean(process.env.PIXVERSE_API_KEY);
   response.statusCode = 200;
   response.setHeader("content-type", "application/json; charset=utf-8");
   response.setHeader("cache-control", "no-store");
@@ -28,9 +27,8 @@ export default function handler(request, response) {
     youtube_oauth_configured: youtubeOAuthConfigured,
     agent_auth_configured: Boolean(process.env.FUTUREDECODED_AGENT_TOKEN),
     whatsapp_cloud_configured: whatsappConfigured,
-    pixverse_api_configured: pixverseConfigured,
-    video_generation_mode: pixverseConfigured ? "pixverse_api" : "pixverse_api_key_required",
-    video_generation_requires_operator: !pixverseConfigured,
+    video_generation_mode: "pixverse_api_via_github_actions",
+    video_generation_requires_operator: true,
     pixverse_paid_generation_requires_explicit_approval: true,
     legacy_termux_renderer_active: false,
     approval_required: true,
