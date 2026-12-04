@@ -44,7 +44,7 @@ These are 12 sequential specialist passes sharing one Gemini model, not 12 separ
 - `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` — optional text notifications.
 
 Optional repository variables:
-- `SHORTS_NICHE` (default: AI, future technology, science breakthroughs, and surprising explainers)
+- `SHORTS_NICHE` (default: animated POV mysteries, forbidden places, and hidden-history mini-stories)
 - `SHORTS_LANGUAGE` (default: English)
 - `SHORTS_DURATION_SECONDS` (default: 55; allowed 30–60)
 - `GEMINI_MODEL` (default: gemini-2.5-flash)
