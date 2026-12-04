@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parent
 OUT = Path("output")
 OUT.mkdir(exist_ok=True)
 API_KEY = (os.environ.get("GEMINI_API_KEY") or "").strip()
-MODEL = (os.environ.get("GEMINI_MODEL") or "gemini-3.5-flash-lite").strip()
+MODEL = (os.environ.get("GEMINI_MODEL") or "gemini-2.5-flash").strip()
 NICHE = (os.environ.get("SHORTS_NICHE") or "animated POV mysteries, forbidden places, and hidden-history mini-stories").strip()
 LANG = (os.environ.get("SHORTS_LANGUAGE") or "English").strip()
 DURATION = int(os.environ.get("SHORTS_DURATION_SECONDS") or "55")
@@ -39,7 +39,7 @@ def youtube_signals():
     except Exception as exc:
         return {"available": False, "error": str(exc)}
 
-def gemini(prompt, max_tokens=2400, temperature=0.6, json_mode=False):
+def gemini(prompt, max_tokens=2400, temperature=0.6, json_mode=False, google_search=False, return_sources=False):
     if not API_KEY:
         raise RuntimeError("Missing GEMINI_API_KEY GitHub Actions secret. Add it in Settings > Secrets and variables > Actions.")
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{MODEL}:generateContent"
@@ -47,6 +47,8 @@ def gemini(prompt, max_tokens=2400, temperature=0.6, json_mode=False):
     if json_mode:
         config["responseMimeType"] = "application/json"
     payload = {"contents":[{"role":"user","parts":[{"text":prompt}]}],"generationConfig":config}
+    if google_search:
+        payload["tools"] = [{"googleSearch": {}}]
     data = None
     for attempt in range(5):
         try:
@@ -64,9 +66,19 @@ def gemini(prompt, max_tokens=2400, temperature=0.6, json_mode=False):
             delay = min(30, 3 * (2 ** attempt))
             print(f"Gemini temporarily unavailable; retrying in {delay}s (attempt {attempt + 2}/5).", flush=True)
             time.sleep(delay)
-    text = "".join(part.get("text","") for part in data.get("candidates",[{}])[0].get("content",{}).get("parts",[])).strip()
+    candidate = data.get("candidates",[{}])[0]
+    text = "".join(part.get("text","") for part in candidate.get("content",{}).get("parts",[])).strip()
     if not text:
         raise RuntimeError("Gemini returned an empty response.")
+    if return_sources:
+        metadata = candidate.get("groundingMetadata") or candidate.get("grounding_metadata") or {}
+        sources = []
+        for chunk in metadata.get("groundingChunks", metadata.get("grounding_chunks", [])):
+            web = chunk.get("web") or {}
+            uri = web.get("uri") or web.get("sourceUri")
+            if uri:
+                sources.append({"title":web.get("title",""),"url":uri,"domain":web.get("domain","")})
+        return text, sources
     return text
 
 def notify_telegram(message):
@@ -141,12 +153,15 @@ Requirements:
 - English spoken script: 110-140 words, accurate, compelling and natural.
 - storyboard: exactly 7 scenes, each exactly 8 seconds (0-8, 8-16, ... 48-56), with numeric start/end, voiceover, visual_prompt, flow_prompt, and on_screen_caption. The generated Flow clips total 56 seconds; final editor trims to 55 seconds.
 - title <= 100 chars; description <= 4500 chars; hashtags array of 3-5 strings without #.
-- fact_check must be an array of objects with claim, source_url (null unless the exact URL is genuinely known), verification_status, and note. Never invent a URL or imply a source was checked when it was not.
-- Evidence gate: this workflow has no general web search. Do not treat model memory as verification. Omit precise numbers, dates, level counts, population estimates, archaeological attributions and absolute claims unless a reliable source is supplied in the context. Avoid phrases such as "researchers say" unless a source is identified. State uncertainty plainly.
+- Use the enabled Google Search grounding tool to research the selected topic before writing. Prefer official institutions, peer-reviewed research, reputable museums and established publishers.
+- fact_check must be an array of objects with claim, source_url, verification_status, and note. Every source_url must be copied exactly from a Google Search grounding source returned for this response. Never invent a URL or mark a claim verified without supporting search evidence.
+- Every factual claim in the narration must be covered by at least one fact_check record and a matching grounded source. If evidence is weak or conflicting, omit the claim or label it uncertain; do not present it as fact.
 - Do not use popular but disputed claims as facts, including unsupported exact floor counts, population capacities, or claims that an entire site is unmapped.
 - flow_visual_style: one concise global visual style bible for the whole film. continuity_bible: concise continuity rules for recurring characters, locations, props and color grade. Each storyboard scene must include flow_prompt: a complete standalone Google Flow prompt for one 8-second vertical 9:16 cinematic clip, specifying subject, action, environment, camera/lens/movement, lighting, mood, physical realism, and continuity. No text, captions, logos, subtitles, UI, or watermark in generated footage; captions are added in editing.
 - Keep monetization suitability and viewer retention in mind; do not promise views or revenue."""
-    raw = gemini(prompt, max_tokens=6000, temperature=0.4, json_mode=True)
+    raw, grounded_sources = gemini(prompt, max_tokens=6000, temperature=0.6, json_mode=True, google_search=True, return_sources=True)
+    if not grounded_sources:
+        raise RuntimeError("Google Search grounding returned no source URLs; refusing to export an unverified Flow pack.")
     try:
         production = json.loads(raw)
     except json.JSONDecodeError as exc:
@@ -155,14 +170,16 @@ Requirements:
     fact_check = production.get("fact_check")
     if not isinstance(fact_check, list) or not fact_check:
         raise RuntimeError("Evidence gate blocked production: no structured fact-check records were returned.")
+    grounded_urls = {source["url"] for source in grounded_sources}
     for item in fact_check:
         if (
             not isinstance(item, dict)
             or not item.get("claim")
-            or not item.get("source_url")
+            or item.get("source_url") not in grounded_urls
             or item.get("verification_status") != "verified"
         ):
-            raise RuntimeError("Evidence gate blocked production: every factual claim needs a source URL and verified status. No Flow pack was exported.")
+            raise RuntimeError("Evidence gate blocked production: every factual claim needs a matching Google Search grounding URL and verified status. No Flow pack was exported.")
+    production["grounding_sources"] = grounded_sources
     for key in ("script","storyboard","title","description"):
         if not production.get(key):
             raise RuntimeError("Production package missing required field: " + key)
@@ -229,7 +246,7 @@ Draft: {json.dumps(production, ensure_ascii=False)}"""
                    "on_screen_caption": scene.get("on_screen_caption", ""),
                    "prompt": scene["flow_prompt"]} for i, scene in enumerate(storyboard)]
     }
-    package = {"created_at":datetime.now(timezone.utc).isoformat(),"niche":NICHE,"duration_seconds":DURATION,"signals":signals,"status":"flow_prompt_pack_ready","specialist_reports":reports,"production":production,"google_flow_pack":flow_pack}
+    package = {"created_at":datetime.now(timezone.utc).isoformat(),"niche":NICHE,"duration_seconds":DURATION,"signals":signals,"status":"flow_prompt_pack_ready","specialist_reports":reports,"production":production,"google_flow_pack":flow_pack,"grounding_sources":grounded_sources}
     brief = OUT/f"shorts-{stamp}.json"
     brief.write_text(json.dumps(package, ensure_ascii=False, indent=2), encoding="utf-8")
     (OUT/"latest-production.json").write_text(json.dumps(package, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -247,6 +264,9 @@ Draft: {json.dumps(production, ensure_ascii=False)}"""
     md += ["", "## 12 specialist reviews"]
     for report in reports:
         md += ["", "### " + report["role"], report["output"]]
+    md += ["", "## Grounded research sources"]
+    for source in grounded_sources:
+        md.append(f"- {source.get('title', 'Source')}: {source['url']}")
     (OUT/f"shorts-{stamp}.md").write_text("\n".join(md), encoding="utf-8")
 
     print("Google Flow prompt pack generated: 7 standalone 8-second clips, plus script, narration cues and editorial captions.")
