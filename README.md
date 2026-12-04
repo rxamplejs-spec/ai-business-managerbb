@@ -60,9 +60,9 @@ WhatsApp Cloud API outbound delivery is optional and requires a Meta app, an app
 
 ## Daily draft schedule
 
-The GitHub Actions workflow `.github/workflows/daily-shorts.yml` is enabled and scheduled daily at 16:17 UTC. It creates a text production-draft package only; it does not render an MP4, deliver a WhatsApp approval message, or publish to YouTube.
+The GitHub Actions workflow `.github/workflows/daily-shorts.yml` is scheduled daily at 16:17 UTC (18:17 Egypt time) and also runs when production code changes. It performs 12 Gemini specialist passes, synthesizes a structured English Shorts package, renders a vertical MP4 with Edge TTS + FFmpeg, and stores the MP4 plus JSON/Markdown review files as a GitHub Actions artifact for 14 days. It does not upload or publish to YouTube.
 
-Before the scheduled workflow can run, add the existing Gemini API key as a GitHub Actions repository secret named `GEMINI_API_KEY`:
+Before the workflow can run, the Gemini API key must exist as a GitHub Actions repository secret named `GEMINI_API_KEY` (the Vercel environment variable is separate and is not automatically shared with GitHub):
 1. Open the repository Settings.
 2. Open Secrets and variables → Actions.
 3. Select New repository secret.
@@ -72,4 +72,4 @@ Optional secrets:
 - `YOUTUBE_DATA_API_KEY` enables public YouTube search sampling.
 - `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` enable Telegram notifications.
 
-The workflow now uses safe defaults when optional repository variables are unset. It stops with an explicit setup error if `GEMINI_API_KEY` is missing.
+The workflow uses safe defaults when optional repository variables are unset. It stops with an explicit setup error if `GEMINI_API_KEY` is missing. The MP4 is typography-led with narration and captions; it does not yet create AI-generated images or video footage. YouTube OAuth upload, private Analytics, WhatsApp inbound approval, and automatic public publishing remain disabled.
