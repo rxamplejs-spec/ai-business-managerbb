@@ -15,6 +15,7 @@ export default function handler(request, response) {
     process.env.YOUTUBE_CLIENT_SECRET &&
     process.env.YOUTUBE_REFRESH_TOKEN
   );
+  const pixverseConfigured = Boolean(process.env.PIXVERSE_API_KEY);
   response.statusCode = 200;
   response.setHeader("content-type", "application/json; charset=utf-8");
   response.setHeader("cache-control", "no-store");
@@ -27,14 +28,14 @@ export default function handler(request, response) {
     youtube_oauth_configured: youtubeOAuthConfigured,
     agent_auth_configured: Boolean(process.env.FUTUREDECODED_AGENT_TOKEN),
     whatsapp_cloud_configured: whatsappConfigured,
-    cloud_video_renderer_configured: Boolean(process.env.VIDEO_RENDER_API_URL && process.env.VIDEO_RENDER_API_KEY),
-    google_flow_prompt_pack_enabled: true,
-    video_generation_mode: "google_flow_browser",
-    video_generation_requires_operator: true,
+    pixverse_api_configured: pixverseConfigured,
+    video_generation_mode: pixverseConfigured ? "pixverse_api" : "pixverse_api_key_required",
+    video_generation_requires_operator: !pixverseConfigured,
+    pixverse_paid_generation_requires_explicit_approval: true,
     legacy_termux_renderer_active: false,
     approval_required: true,
     oauth_start_url: "https://ai-business-managerbb.vercel.app/api/futuredecoded/oauth/start",
     oauth_redirect_uri: "https://ai-business-managerbb.vercel.app/api/futuredecoded/oauth/callback",
-    publishing: youtubeOAuthConfigured ? "local_termux_uploader_available" : "disabled_missing_youtube_oauth"
+    publishing: "manual_review_and_approval_required"
   }));
 }
