@@ -24,7 +24,7 @@ export default function handler(request, response) {
     channel: "https://youtube.com/@futuredecoded-q7u",
     ai_configured: Boolean(process.env.GEMINI_API_KEY),
     youtube_public_data_configured: Boolean(process.env.YOUTUBE_DATA_API_KEY),
-    youtube_oauth_configured: youtubeOAuthConfigured,
+    youtube_oauth_client_configured: Boolean(process.env.YOUTUBE_CLIENT_ID && process.env.YOUTUBE_CLIENT_SECRET),\n    youtube_oauth_configured: youtubeOAuthConfigured,
     agent_auth_configured: Boolean(process.env.FUTUREDECODED_AGENT_TOKEN),
     whatsapp_cloud_configured: whatsappConfigured,
     video_generation_mode: "higgsfield_chatgpt_assisted_manual_handoff",
