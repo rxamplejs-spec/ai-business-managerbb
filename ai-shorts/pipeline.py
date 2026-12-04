@@ -157,7 +157,7 @@ Requirements:
 - fact_check must be an array of objects with claim, source_url, verification_status, and note. Every source_url must be copied exactly from a Google Search grounding source returned for this response. Never invent a URL or mark a claim verified without supporting search evidence.
 - Every factual claim in the narration must be covered by at least one fact_check record and a matching grounded source. If evidence is weak or conflicting, omit the claim or label it uncertain; do not present it as fact.
 - Do not use popular but disputed claims as facts, including unsupported exact floor counts, population capacities, or claims that an entire site is unmapped.
-- pixverse_visual_style: one concise global visual style bible for the whole film. continuity_bible: concise continuity rules for recurring characters, locations, props and color grade. Each storyboard scene must include pixverse_prompt: a complete standalone Higgsfield prompt for one 8-second vertical 9:16 cinematic clip, specifying subject, action, environment, camera/lens/movement, lighting, mood, physical realism, and continuity. No text, captions, logos, subtitles, UI, or watermark in generated footage; captions are added in editing.
+- higgsfield_visual_style: one concise global visual style bible for the whole film. continuity_bible: concise continuity rules for recurring characters, locations, props and color grade. Each storyboard scene must include higgsfield_prompt: a complete standalone Higgsfield prompt for one 8-second vertical 9:16 cinematic clip, specifying subject, action, environment, camera/lens/movement, lighting, mood, physical realism, and continuity. No text, captions, logos, subtitles, UI, or watermark in generated footage; captions are added in editing.
 - Keep monetization suitability and viewer retention in mind; do not promise views or revenue."""
     raw, grounded_sources = gemini(prompt, max_tokens=6000, temperature=0.6, json_mode=True, google_search=True, return_sources=True)
     if not grounded_sources:
@@ -178,13 +178,13 @@ Requirements:
             or item.get("source_url") not in grounded_urls
             or item.get("verification_status") != "verified"
         ):
-            raise RuntimeError("Evidence gate blocked production: every factual claim needs a matching Google Search grounding URL and verified status. No PixVerse pack was exported.")
+            raise RuntimeError("Evidence gate blocked production: every factual claim needs a matching Google Search grounding URL and verified status. No Higgsfield pack was exported.")
     production["grounding_sources"] = grounded_sources
     for key in ("script","storyboard","title","description"):
         if not production.get(key):
             raise RuntimeError("Production package missing required field: " + key)
     if len(str(production["script"]).split()) < 100:
-        repair_prompt = f"""The draft below is too short for a 55-second Short. Rewrite the spoken script to 110-130 natural English words, preserving the same topic and factual caution. Do not introduce unsupported precise facts. Rebuild the storyboard with exactly 7 scenes of 8 seconds each and complete standalone pixverse_prompt values. Return the complete production JSON with the same required keys: selected_idea, rationale, audience, evidence_and_uncertainty, script, pixverse_visual_style, continuity_bible, storyboard, title, description, hashtags, fact_check, editing_notes, estimated_duration_seconds.
+        repair_prompt = f"""The draft below is too short for a 55-second Short. Rewrite the spoken script to 110-130 natural English words, preserving the same topic and factual caution. Do not introduce unsupported precise facts. Rebuild the storyboard with exactly 7 scenes of 8 seconds each and complete standalone higgsfield_prompt values. Return the complete production JSON with the same required keys: selected_idea, rationale, audience, evidence_and_uncertainty, script, higgsfield_visual_style, continuity_bible, storyboard, title, description, hashtags, fact_check, editing_notes, estimated_duration_seconds.
 Draft: {json.dumps(production, ensure_ascii=False)}"""
         repaired = gemini(repair_prompt, max_tokens=6000, temperature=0.3, json_mode=True)
         try:
@@ -217,16 +217,18 @@ Draft: {json.dumps(production, ensure_ascii=False)}"""
             scene["start"] = round(index * interval, 2)
             scene["end"] = round((index + 1) * interval, 2)
         production["storyboard"] = storyboard
-    # PixVerse generates short clips; build seven 8-second shots for a 56-second sequence.
+    # Build seven standalone Higgsfield Seedance 2.5 prompts.
+    visual_style = production.get("higgsfield_visual_style") or "Cinematic, advertiser-suitable visual storytelling with grounded physical realism, clear subject continuity and rich natural lighting."
+    production["higgsfield_visual_style"] = visual_style
     for index, scene in enumerate(storyboard):
         scene["start"] = index * 8
         scene["end"] = (index + 1) * 8
-        if not scene.get("pixverse_prompt"):
-            scene["pixverse_prompt"] = (
-                "Create one continuous 8-second cinematic video shot in vertical 9:16. "
+        if not scene.get("higgsfield_prompt"):
+            scene["higgsfield_prompt"] = (
+                "Create one continuous 8-second cinematic video shot for Higgsfield Seedance 2.5 in vertical 9:16. "
                 + "Visual action: " + str(scene.get("visual_prompt", "")) + ". "
                 + "Continuity: " + str(production.get("continuity_bible", "Maintain consistent subjects, wardrobe, props, location and visual style across all seven shots.")) + ". "
-                + "Global style: " + str(production.get("pixverse_visual_style", "Photorealistic cinematic historical mystery documentary, grounded physical realism, dramatic but natural lighting, rich detail, restrained color grade.")) + ". "
+                + "Global style: " + visual_style + ". "
                 + "Use deliberate camera movement, realistic motion and coherent geography. No text, captions, subtitles, logos, interface elements or watermark. No cuts within the shot."
             )
     production["storyboard"] = storyboard
@@ -235,17 +237,6 @@ Draft: {json.dumps(production, ensure_ascii=False)}"""
     production["publish_automatically"] = False
 
     stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S-UTC")
-    pixverse_pack = {
-        "platform": "PixVerse", "aspect_ratio": "9:16", "clip_count": 7,
-        "clip_duration_seconds": 8, "generated_sequence_seconds": 56,
-        "final_target_seconds": 55, "editor_trim_seconds": 1,
-        "global_style": production.get("pixverse_visual_style", ""),
-        "continuity_bible": production.get("continuity_bible", ""),
-        "clips": [{"clip": i + 1, "start": i * 8, "end": (i + 1) * 8,
-                   "duration_seconds": 8, "voiceover": scene.get("voiceover", ""),
-                   "on_screen_caption": scene.get("on_screen_caption", ""),
-                   "prompt": scene["pixverse_prompt"]} for i, scene in enumerate(storyboard)]
-    }
     higgsfield_pack = {
         "platform": "Higgsfield",
         "model": "seedance_2_5",
@@ -254,6 +245,7 @@ Draft: {json.dumps(production, ensure_ascii=False)}"""
         "clip_duration_seconds": 8,
         "generated_sequence_seconds": 56,
         "final_target_seconds": 55,
+        "editor_trim_seconds": 1,
         "global_style": visual_style,
         "continuity_bible": production.get("continuity_bible", ""),
         "clips": [{"clip": i + 1, "start": i * 8, "end": (i + 1) * 8,
@@ -270,10 +262,10 @@ Draft: {json.dumps(production, ensure_ascii=False)}"""
     for clip in higgsfield_pack["clips"]:
         higgsfield_md += ["", f"## Clip {clip['clip']} — {clip['start']}–{clip['end']}s", f"**Voiceover:** {clip['voiceover']}", f"**Caption for editor only:** {clip['on_screen_caption']}", "", "### Generate in Higgsfield", clip["prompt"]]
     (OUT/"higgsfield-prompts.md").write_text("\n".join(higgsfield_md), encoding="utf-8")
-    pixverse_md = ["# FutureDecoded — PixVerse shot prompts", f"**Topic:** {production.get('selected_idea', NICHE)}", "**Format:** 9:16 vertical", "**Plan:** 7 clips × 8 seconds = 56 seconds; trim final sequence to 55 seconds.", "", "## Global visual style", pixverse_pack["global_style"], "", "## Continuity bible", pixverse_pack["continuity_bible"]]
-    for clip in pixverse_pack["clips"]:
-        pixverse_md += ["", f"## Clip {clip['clip']} — {clip['start']}–{clip['end']}s", f"**Voiceover:** {clip['voiceover']}", f"**Caption for editor only:** {clip['on_screen_caption']}", "", "### Paste into PixVerse", clip["prompt"]]
-    (OUT/"pixverse-prompts.md").write_text("\n".join(pixverse_md), encoding="utf-8")
+    higgsfield_md = ["# FutureDecoded — Higgsfield Seedance 2.5 prompts", f"**Topic:** {production.get('selected_idea', NICHE)}", "**Format:** 9:16 vertical", "**Plan:** 7 clips × 8 seconds = 56 seconds; trim final sequence to 55 seconds.", "", "## Global visual style", higgsfield_pack["global_style"], "", "## Continuity bible", higgsfield_pack["continuity_bible"]]
+    for clip in higgsfield_pack["clips"]:
+        higgsfield_md += ["", f"## Clip {clip['clip']} — {clip['start']}–{clip['end']}s", f"**Voiceover:** {clip['voiceover']}", f"**Caption for editor only:** {clip['on_screen_caption']}", "", "### Generate in Higgsfield", clip["prompt"]]
+    (OUT/"higgsfield-prompts.md").write_text("\n".join(higgsfield_md), encoding="utf-8")
     md = [f"# FutureDecoded Shorts Draft — {stamp}", f"**Topic:** {production.get('selected_idea', NICHE)}", f"**Target:** {DURATION} seconds", "**Status:** Draft only. Human approval required. Not uploaded or published.", "", "## Script", production["script"], "", "## Fact check"]
     for claim in production.get("fact_check", []):
         md.append("- " + (json.dumps(claim, ensure_ascii=False) if isinstance(claim, dict) else str(claim)))
@@ -289,7 +281,7 @@ Draft: {json.dumps(production, ensure_ascii=False)}"""
     (OUT/f"shorts-{stamp}.md").write_text("\n".join(md), encoding="utf-8")
 
     print("Higgsfield prompt pack generated: 7 standalone 8-second clips, plus script, narration cues and editorial captions.")
-    print("No fake/static MP4 is rendered. Generate the seven clips in PixVerse, then assemble and review the final 55-second Short. Nothing was uploaded or published.")
+    print("No fake/static MP4 is rendered. Generate the seven clips in Higgsfield, then assemble and review the final 55-second Short. Nothing was uploaded or published.")
 
 if __name__ == "__main__":
     try:
