@@ -135,13 +135,13 @@ Include exactly one report for every supplied specialist, preserve each exact ag
     prompt = f"""Act as executive producer. Synthesize these 12 specialist reports into one complete, production-ready FutureDecoded Shorts package.
 Context: {json.dumps(context, ensure_ascii=False)}
 Reports: {json.dumps(reports, ensure_ascii=False)}
-Return valid JSON only with keys: selected_idea, rationale, audience, evidence_and_uncertainty, script, storyboard, title, description, hashtags, fact_check, editing_notes, estimated_duration_seconds.
+Return valid JSON only with keys: selected_idea, rationale, audience, evidence_and_uncertainty, script, flow_visual_style, continuity_bible, storyboard, title, description, hashtags, fact_check, editing_notes, estimated_duration_seconds.
 Requirements:
 - English spoken script: 110-140 words, accurate, compelling and natural.
-- storyboard: 6-10 objects, each with numeric start/end seconds, voiceover, visual_prompt, on_screen_caption. Cover the complete 30-60 sec duration.
+- storyboard: exactly 7 scenes, each exactly 8 seconds (0-8, 8-16, ... 48-56), with numeric start/end, voiceover, visual_prompt, flow_prompt, and on_screen_caption. The generated Flow clips total 56 seconds; final editor trims to 55 seconds.
 - title <= 100 chars; description <= 4500 chars; hashtags array of 3-5 strings without #.
 - fact_check array lists factual claims requiring verification; do not invent sources.
-- visual_prompt is an editorial direction only. The current low-cost renderer produces animated typography, captions and narration, not custom AI images or footage.
+- flow_visual_style: one concise global visual style bible for the whole film. continuity_bible: concise continuity rules for recurring characters, locations, props and color grade. Each storyboard scene must include flow_prompt: a complete standalone Google Flow prompt for one 8-second vertical 9:16 cinematic clip, specifying subject, action, environment, camera/lens/movement, lighting, mood, physical realism, and continuity. No text, captions, logos, subtitles, UI, or watermark in generated footage; captions are added in editing.
 - Keep monetization suitability and viewer retention in mind; do not promise views or revenue."""
     raw = gemini(prompt, max_tokens=6000, temperature=0.4, json_mode=True)
     try:
@@ -167,8 +167,8 @@ Draft: {json.dumps(production, ensure_ascii=False)}"""
     if len(str(production.get("script", "")).split()) < 100:
         raise RuntimeError("Final narration remains below 100 words after one repair attempt.")
     storyboard = production.get("storyboard")
-    if not isinstance(storyboard, list) or not 6 <= len(storyboard) <= 10:
-        raise RuntimeError("Storyboard must contain 6-10 timed scenes.")
+    if not isinstance(storyboard, list) or len(storyboard) != 7:
+        raise RuntimeError("Google Flow production requires exactly 7 timed clips.")
     try:
         scene_starts = [float(scene.get("start", 0)) for scene in storyboard]
         scene_ends = [float(scene.get("end", 0)) for scene in storyboard]
@@ -180,20 +180,49 @@ Draft: {json.dumps(production, ensure_ascii=False)}"""
         or max(scene_ends or [0]) - min(scene_starts or [0]) < DURATION * 0.7
         or any(end <= start for start, end in zip(scene_starts, scene_ends))
     ):
-        interval = DURATION / len(storyboard)
+        interval = 8.0
         for index, scene in enumerate(storyboard):
             scene["start"] = round(index * interval, 2)
             scene["end"] = round((index + 1) * interval, 2)
         production["storyboard"] = storyboard
+    # Google Flow generates short clips; build seven 8-second shots for a 56-second sequence.
+    for index, scene in enumerate(storyboard):
+        scene["start"] = index * 8
+        scene["end"] = (index + 1) * 8
+        if not scene.get("flow_prompt"):
+            scene["flow_prompt"] = (
+                "Create one continuous 8-second cinematic video shot in vertical 9:16. "
+                + "Visual action: " + str(scene.get("visual_prompt", "")) + ". "
+                + "Continuity: " + str(production.get("continuity_bible", "Maintain consistent subjects, wardrobe, props, location and visual style across all seven shots.")) + ". "
+                + "Global style: " + str(production.get("flow_visual_style", "Photorealistic cinematic historical mystery documentary, grounded physical realism, dramatic but natural lighting, rich detail, restrained color grade.")) + ". "
+                + "Use deliberate camera movement, realistic motion and coherent geography. No text, captions, subtitles, logos, interface elements or watermark. No cuts within the shot."
+            )
+    production["storyboard"] = storyboard
     production["status"] = "draft_ready"
     production["approval_required"] = True
     production["publish_automatically"] = False
 
     stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S-UTC")
-    package = {"created_at":datetime.now(timezone.utc).isoformat(),"niche":NICHE,"duration_seconds":DURATION,"signals":signals,"status":"draft_only","specialist_reports":reports,"production":production}
+    flow_pack = {
+        "platform": "Google Flow", "aspect_ratio": "9:16", "clip_count": 7,
+        "clip_duration_seconds": 8, "generated_sequence_seconds": 56,
+        "final_target_seconds": 55, "editor_trim_seconds": 1,
+        "global_style": production.get("flow_visual_style", ""),
+        "continuity_bible": production.get("continuity_bible", ""),
+        "clips": [{"clip": i + 1, "start": i * 8, "end": (i + 1) * 8,
+                   "duration_seconds": 8, "voiceover": scene.get("voiceover", ""),
+                   "on_screen_caption": scene.get("on_screen_caption", ""),
+                   "prompt": scene["flow_prompt"]} for i, scene in enumerate(storyboard)]
+    }
+    package = {"created_at":datetime.now(timezone.utc).isoformat(),"niche":NICHE,"duration_seconds":DURATION,"signals":signals,"status":"flow_prompt_pack_ready","specialist_reports":reports,"production":production,"google_flow_pack":flow_pack}
     brief = OUT/f"shorts-{stamp}.json"
     brief.write_text(json.dumps(package, ensure_ascii=False, indent=2), encoding="utf-8")
     (OUT/"latest-production.json").write_text(json.dumps(package, ensure_ascii=False, indent=2), encoding="utf-8")
+    (OUT/"google-flow-prompts.json").write_text(json.dumps(flow_pack, ensure_ascii=False, indent=2), encoding="utf-8")
+    flow_md = ["# FutureDecoded — Google Flow shot prompts", f"**Topic:** {production.get('selected_idea', NICHE)}", "**Format:** 9:16 vertical", "**Plan:** 7 clips × 8 seconds = 56 seconds; trim final sequence to 55 seconds.", "", "## Global visual style", flow_pack["global_style"], "", "## Continuity bible", flow_pack["continuity_bible"]]
+    for clip in flow_pack["clips"]:
+        flow_md += ["", f"## Clip {clip['clip']} — {clip['start']}–{clip['end']}s", f"**Voiceover:** {clip['voiceover']}", f"**Caption for editor only:** {clip['on_screen_caption']}", "", "### Paste into Google Flow", clip["prompt"]]
+    (OUT/"google-flow-prompts.md").write_text("\n".join(flow_md), encoding="utf-8")
     md = [f"# FutureDecoded Shorts Draft — {stamp}", f"**Topic:** {production.get('selected_idea', NICHE)}", f"**Target:** {DURATION} seconds", "**Status:** Draft only. Human approval required. Not uploaded or published.", "", "## Script", production["script"], "", "## Fact check"]
     for claim in production.get("fact_check", []):
         md.append("- " + (json.dumps(claim, ensure_ascii=False) if isinstance(claim, dict) else str(claim)))
@@ -205,12 +234,8 @@ Draft: {json.dumps(production, ensure_ascii=False)}"""
         md += ["", "### " + report["role"], report["output"]]
     (OUT/f"shorts-{stamp}.md").write_text("\n".join(md), encoding="utf-8")
 
-    print("Production brief saved. Rendering vertical MP4...", flush=True)
-    result = subprocess.run([sys.executable, "termux/render_short.py", str(brief), "--output", "output"])
-    if result.returncode:
-        raise RuntimeError("MP4 render failed; the JSON and Markdown brief remain in the artifact.")
-    notify_telegram(f"FutureDecoded: a new English Shorts MP4 draft is ready. Topic: {production.get('selected_idea', NICHE)}. Draft only; review before any upload. Download the MP4 and brief from the GitHub Actions artifact.")
-    print("MP4 and production brief generated. Nothing was uploaded or published.")
+    print("Google Flow prompt pack generated: 7 standalone 8-second clips, plus script, narration cues and editorial captions.")
+    print("No fake/static MP4 is rendered. Generate the seven clips in Google Flow, then assemble and review the final 55-second Short. Nothing was uploaded or published.")
 
 if __name__ == "__main__":
     try:
