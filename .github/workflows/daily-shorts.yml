@@ -2,6 +2,11 @@ name: FutureDecoded Daily Shorts Production
 
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/daily-shorts.yml'
+      - 'ai-shorts/**'
+      - 'termux/render_short.py'
 
 permissions:
   contents: read
@@ -45,7 +50,7 @@ jobs:
           SHORTS_NICHE: ${{ vars.SHORTS_NICHE || 'animated POV mysteries, forbidden places, and hidden-history mini-stories' }}
           SHORTS_LANGUAGE: ${{ vars.SHORTS_LANGUAGE || 'English' }}
           SHORTS_DURATION_SECONDS: ${{ vars.SHORTS_DURATION_SECONDS || '55' }}
-          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-2.5-flash' }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-3.5-flash-lite' }}
         run: python ai-shorts/pipeline.py
 
       - name: Upload MP4 and production package
