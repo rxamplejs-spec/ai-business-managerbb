@@ -61,7 +61,8 @@ def main():
     if not API_KEY:
         raise RuntimeError("Missing GEMINI_API_KEY GitHub Actions secret. Add it in Settings > Secrets and variables > Actions.")
     agents = json.loads((ROOT/"agents.json").read_text(encoding="utf-8"))["agents"]
-    signals = youtube_signals()\n    channel_learnings = "Channel baseline reviewed 2026-12-04: 10,106 lifetime views, 12 subscribers, 22 videos. Strongest lifetime-view formats in the connected channel snapshot: haunted-house mystery (1,728), Death Island / forbidden place (1,633), Great Pyramid POV history (1,151), Memories on Rice Paper (1,119), and Saydnaya POV (1,061). Treat these as historical format signals, not current trend metrics."
+    signals = youtube_signals()
+    channel_learnings = "Channel baseline reviewed 2026-12-04: 10,106 lifetime views, 12 subscribers, 22 videos. Strongest lifetime-view formats in the connected channel snapshot: haunted-house mystery (1,728), Death Island / forbidden place (1,633), Great Pyramid POV history (1,151), Memories on Rice Paper (1,119), and Saydnaya POV (1,061). Treat these as historical format signals, not current trend metrics."
     context = {"channel":"FutureDecoded","channel_url":"https://youtube.com/@futuredecoded-q7u","niche":NICHE,"language":LANG,"target_seconds":DURATION,"format":"9:16 YouTube Short","public_youtube_signals":signals,"channel_historical_learnings":channel_learnings,"rules":["Original scripts only; no copying.","Never invent analytics, sources, factual claims or trend metrics.","Mark claims requiring verification.","Advertiser-friendly and useful content; no misleading clickbait.","This is a draft; never upload or publish."]}
     reports = []
     for index, agent in enumerate(agents, 1):
