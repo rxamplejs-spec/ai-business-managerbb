@@ -13,7 +13,7 @@
     <aside class="sidebar">
       <div class="brand"><div class="brand-mark">AI</div><div><strong>Business Manager</strong><small>مركز إدارة المشروع</small></div></div>
       <nav>
-        <a class="active" href="#overview">نظرة عامة</a><a href="#assistant">المساعد الذكي</a><a href="#tasks">المهام</a><a href="#content">خط الإنتاج</a><a href="#approvals">الموافقات</a><a href="#finance">المالية</a><a href="#settings">الإعدادات</a>
+        <a class="active" href="#overview">نظرة عامة</a><a href="#assistant">المساعد الذكي</a><a href="#tasks">المهام</a><a href="#content">خط الإنتاج</a><a href="#approvals">الموافقات</a><a href="#finance">المالية</a><a href="#settings">الإعدادات</a><a href="#integrations">حالة الربط</a>
       </nav>
       <div class="sidebar-note"><span class="dot"></span> لا توجد عمليات خارجية دون موافقتك</div>
     </aside>
@@ -52,12 +52,12 @@
       </section>
       <section class="panel" id="integrations">
         <div class="section-head"><div><span class="eyebrow">LIVE CONNECTION CHECK</span><h3>حالة ربط FutureDecoded</h3></div><button class="secondary" id="refreshIntegrations" type="button">تحديث الحالة</button></div>
-        <p class="hint">هذه الحالة تُقرأ مباشرة من Backend المنشور. اتصال Higgsfield داخل ChatGPT لا يعني أن Vercel يملك API credentials خاصة به.</p>
+        <p class="hint">هذه الحالة تُقرأ مباشرة من Backend المنشور. اتصال Higgsfield داخل ChatGPT لا يعني أن Vercel يملك API credentials خاصة به.</p><p class="hint">لتشغيل بحث السوق وكتابة السكريبت وتجهيز 7 مشاهد Higgsfield دون خصم أرصدة الفيديو، افتح سير العمل اليدوي في GitHub Actions.</p><a class="secondary" href="https://github.com/rxamplejs-spec/ai-business-managerbb/actions/workflows/daily-shorts.yml" target="_blank" rel="noopener">فتح تشغيل حزمة Higgsfield</a>
         <div id="integrationStatus" class="task-list"><p class="hint">جارٍ فحص الاتصالات…</p></div>
         <p id="integrationNote" class="hint" aria-live="polite"></p>
         <a class="secondary" href="https://ai-business-managerbb.vercel.app/api/futuredecoded/oauth/start" target="_blank" rel="noopener" id="youtubeOAuthLink">بدء ربط YouTube OAuth</a>
       </section>
-      <footer>AI Business Manager · نسخة تأسيسية متصلة بمساعد Gemini عند إعداد Worker · راجع كل المخرجات قبل استخدامها.</footer>
+      <footer>FutureDecoded · Vercel Backend + GitHub Actions + Higgsfield prompt workflow · لا نشر دون موافقتك.</footer>
     </main>
   </div>
   <dialog id="ideaDialog"><form method="dialog" id="ideaForm"><h3>فكرة محتوى جديدة</h3><label>عنوان الفكرة<input id="ideaTitle" required maxlength="120" placeholder="مثال: 3 حقائق علمية مدهشة"></label><label>المنصة<select id="ideaPlatform"><option>YouTube Shorts</option><option>Instagram Reels</option><option>TikTok</option></select></label><div class="dialog-actions"><button class="secondary" value="cancel">إلغاء</button><button class="primary" id="saveIdea" value="default">إضافة للمراجعة</button></div></form></dialog>
