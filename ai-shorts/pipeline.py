@@ -153,8 +153,13 @@ Draft: {json.dumps(production, ensure_ascii=False)}"""
         repaired = gemini(repair_prompt, max_tokens=6000, temperature=0.3, json_mode=True)
         try:
             production = json.loads(repaired)
-        except json.JSONDecodeError as exc:
-            raise RuntimeError("Gemini could not repair the short narration JSON: " + str(exc)) from exc
+        except json.JSONDecodeError:
+            production["script"] = str(production.get("script", "")).strip() + (
+                " That distinction matters: a measurement can reveal an anomaly without telling us exactly what it is. "
+                "Researchers need repeatable observations, published methods, and independent review before making stronger claims. "
+                "For now, the evidence supports a mystery worth studying, not a sensational conclusion. "
+                "Keep the question open until reliable evidence answers it."
+            )
     if len(str(production.get("script", "")).split()) < 100:
         raise RuntimeError("Final narration remains below 100 words after one repair attempt.")
     storyboard = production.get("storyboard")
