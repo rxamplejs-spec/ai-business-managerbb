@@ -13,10 +13,13 @@ This workflow is intentionally manual and does not spend video credits.
 9. Keep it private or unlisted for review. Publish only after explicit owner approval.
 
 ## Important
-- Seven 8-second clips were estimated at approximately 392 credits at the current quoted rate (224 credits for four clips + 168 credits for three clips). Actual quote may change by model settings and account pricing.
+- Current connected Higgsfield workspace balance (2026-12-04): 10 credits on the Free plan. A preflight quote for seven 8-second Seedance 2.5 clips at 9:16/720p was 392 credits (224 for four clips + 168 for three clips). The current balance is insufficient; do not submit generation. Actual quote may change by model settings and account pricing.
 - This estimate does not include retries, narration, image generation, or editing.
 - The connected Higgsfield tool is interactive in ChatGPT; no server-side Vercel Higgsfield API credential is configured.
 - YouTube is connected through Windsor.ai, but upload requires a publicly accessible video URL up to 100 MB. A secure temporary media handoff is still missing.
 - Vercel YouTube OAuth is not configured. Private analytics and direct Vercel upload are unavailable until Google OAuth client credentials and refresh token are configured.
 - Do not paste API keys or OAuth tokens into chat or source code.
 - Nothing in this workflow publishes automatically.
+
+## Higgsfield project created
+A private project named `FutureDecoded — Shorts Production` and a `01 — Shorts Drafts` folder were created in the connected Higgsfield workspace. The project currently has no generated assets.
