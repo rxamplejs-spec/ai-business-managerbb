@@ -47,7 +47,19 @@ def gemini(prompt, max_tokens=2400, temperature=0.6, json_mode=False):
     if json_mode:
         config["responseMimeType"] = "application/json"
     payload = {"contents":[{"role":"user","parts":[{"text":prompt}]}],"generationConfig":config}
-    data = http_json(url, payload, {"Content-Type":"application/json", "x-goog-api-key": API_KEY})
+    data = None
+    for attempt in range(5):
+        try:
+            data = http_json(url, payload, {"Content-Type":"application/json", "x-goog-api-key": API_KEY})
+            break
+        except RuntimeError as exc:
+            message = str(exc)
+            transient = any(f"HTTP {code}" in message for code in (429, 500, 502, 503, 504))
+            if not transient or attempt == 4:
+                raise
+            delay = min(30, 3 * (2 ** attempt))
+            print(f"Gemini temporarily unavailable; retrying in {delay}s (attempt {attempt + 2}/5).", flush=True)
+            time.sleep(delay)
     text = "".join(part.get("text","") for part in data.get("candidates",[{}])[0].get("content",{}).get("parts",[])).strip()
     if not text:
         raise RuntimeError("Gemini returned an empty response.")
@@ -71,16 +83,26 @@ def main():
     signals = youtube_signals()
     channel_learnings = "Channel baseline reviewed 2026-12-04: 10,106 lifetime views, 12 subscribers, 22 videos. Strongest lifetime-view formats in the connected channel snapshot: haunted-house mystery (1,728), Death Island / forbidden place (1,633), Great Pyramid POV history (1,151), Memories on Rice Paper (1,119), and Saydnaya POV (1,061). Treat these as historical format signals, not current trend metrics."
     context = {"channel":"FutureDecoded","channel_url":"https://youtube.com/@futuredecoded-q7u","niche":NICHE,"language":LANG,"target_seconds":DURATION,"format":"9:16 YouTube Short","public_youtube_signals":signals,"channel_historical_learnings":channel_learnings,"rules":["Original scripts only; no copying.","Never invent analytics, sources, factual claims or trend metrics.","Mark claims requiring verification.","Advertiser-friendly and useful content; no misleading clickbait.","This is a draft; never upload or publish."]}
-    reports = []
-    for index, agent in enumerate(agents, 1):
-        prompt = f"""You are {agent['role']}, specialist {index} of 12 for FutureDecoded.
-Mission: {agent['goal']}
+    agent_specs = json.dumps(agents, ensure_ascii=False)
+    panel_prompt = f"""You are the coordinated 12-specialist production panel for FutureDecoded.
+Each specialist must contribute independently according to their role and goal. Do not invent data or claim access to private analytics.
 Project context: {json.dumps(context, ensure_ascii=False)}
-Produce concise expert recommendations for one original {DURATION}-second English YouTube Short. Clearly separate evidence from assumptions. Do not claim access to private YouTube Analytics or secret algorithm knowledge."""
-        result = gemini(prompt)
-        reports.append({"agent":agent["name"],"role":agent["role"],"output":result[:7000]})
-        print(f"[{index}/12] {agent['role']} complete", flush=True)
-        time.sleep(1)
+Specialist specifications: {agent_specs}
+Return valid JSON only in this exact shape:
+{{"reports":[{{"agent":"exact agent name","role":"exact role","output":"concise evidence-aware recommendations"}}]}}
+Include exactly one report for every supplied specialist, preserve each exact agent name and role, and keep each report concise (about 60-90 words)."""
+    panel_raw = gemini(panel_prompt, max_tokens=7000, temperature=0.5, json_mode=True)
+    try:
+        panel_data = json.loads(panel_raw)
+        reports = panel_data["reports"]
+    except (json.JSONDecodeError, KeyError, TypeError) as exc:
+        raise RuntimeError("12-specialist panel returned invalid JSON: " + str(exc)) from exc
+    expected_agents = {agent["name"] for agent in agents}
+    received_agents = {report.get("agent") for report in reports if isinstance(report, dict)}
+    if len(reports) != 12 or received_agents != expected_agents:
+        raise RuntimeError("12-specialist panel must return exactly one valid report for each of the 12 configured agents.")
+    for index, report in enumerate(reports, 1):
+        print(f"[{index}/12] {report.get('role', 'Specialist')} complete", flush=True)
 
     prompt = f"""Act as executive producer. Synthesize these 12 specialist reports into one complete, production-ready FutureDecoded Shorts package.
 Context: {json.dumps(context, ensure_ascii=False)}
