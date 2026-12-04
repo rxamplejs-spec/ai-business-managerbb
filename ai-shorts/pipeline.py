@@ -151,6 +151,18 @@ Requirements:
         production = json.loads(raw)
     except json.JSONDecodeError as exc:
         raise RuntimeError("Gemini executive producer returned invalid JSON: " + str(exc)) from exc
+    # Hard evidence gate: never export an auto-generated prompt pack with unverified factual claims.
+    fact_check = production.get("fact_check")
+    if not isinstance(fact_check, list) or not fact_check:
+        raise RuntimeError("Evidence gate blocked production: no structured fact-check records were returned.")
+    for item in fact_check:
+        if (
+            not isinstance(item, dict)
+            or not item.get("claim")
+            or not item.get("source_url")
+            or item.get("verification_status") != "verified"
+        ):
+            raise RuntimeError("Evidence gate blocked production: every factual claim needs a source URL and verified status. No Flow pack was exported.")
     for key in ("script","storyboard","title","description"):
         if not production.get(key):
             raise RuntimeError("Production package missing required field: " + key)
