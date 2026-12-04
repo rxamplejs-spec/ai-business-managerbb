@@ -125,7 +125,10 @@ Set status to "draft_ready"; approval_required true; publish_automatically false
     try { production = JSON.parse(text); }
     catch { return json(response, { error: "AI returned malformed JSON.", raw_output: text.slice(0, 12000) }, 502); }
     const groundedUrls = new Set(grounding_sources.map(source => source.url));
-    if (!Array.isArray(production.storyboard) || production.storyboard.length !== 7 || production.storyboard.some(scene => !scene || typeof scene.higgsfield_prompt !== "string" || !scene.higgsfield_prompt.trim())) {\n      return json(response, { error: "Production validation failed: exactly seven complete Higgsfield scene prompts are required.", grounding_sources }, 422);\n    }\n    const factCheck = production.fact_check;
+    if (!Array.isArray(production.storyboard) || production.storyboard.length !== 7 || production.storyboard.some(scene => !scene || typeof scene.higgsfield_prompt !== "string" || !scene.higgsfield_prompt.trim())) {
+      return json(response, { error: "Production validation failed: exactly seven complete Higgsfield scene prompts are required.", grounding_sources }, 422);
+    }
+    const factCheck = production.fact_check;
     if (!Array.isArray(factCheck) || !factCheck.length || factCheck.some(item => !item || !item.claim || item.verification_status !== "verified" || !groundedUrls.has(item.source_url))) {
       return json(response, { error: "Evidence gate blocked production: every factual claim needs a matching Google Search source URL and verified status.", grounding_sources }, 422);
     }
@@ -138,7 +141,8 @@ Set status to "draft_ready"; approval_required true; publish_automatically false
       grounding_sources,
       production,
       higgsfield_pack: {
-        platform: "Higgsfield",\n        model: "seedance_2_5",
+        platform: "Higgsfield",
+        model: "seedance_2_5",
         aspect_ratio: "9:16",
         clip_duration_seconds: 8,
         generated_sequence_seconds: 56,
