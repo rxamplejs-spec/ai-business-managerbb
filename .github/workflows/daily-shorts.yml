@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: futuredecoded-daily-production
+  group: futuredecoded-flow-prompt-pack
   cancel-in-progress: false
 
 jobs:
