@@ -42,4 +42,28 @@ $('assistantForm').addEventListener('submit',async e=>{
  finally{btn.disabled=false;btn.textContent='حلّل ونفّذ المهمة التحليلية'}
 });
 $('copyResult').onclick=async()=>{try{await navigator.clipboard.writeText($('aiText').textContent);$('copyResult').textContent='تم النسخ'}catch{$('copyResult').textContent='تعذر النسخ'}};
+
+async function refreshIntegrations(){
+ const box=$('integrationStatus'),note=$('integrationNote'),link=$('youtubeOAuthLink');
+ box.innerHTML='<p class="hint">جارٍ فحص Backend…</p>';note.textContent='';
+ try{
+  const r=await fetch('/api/futuredecoded/health',{cache:'no-store'});
+  const s=await r.json();
+  const rows=[
+   ['Vercel Backend',s.status==='online'?'متصل':'غير متصل',s.status==='online'],
+   ['Gemini',s.ai_configured?'مهيأ':'مفقود',s.ai_configured],
+   ['رمز حماية الوكيل',s.agent_auth_configured?'مهيأ':'مفقود',s.agent_auth_configured],
+   ['YouTube OAuth',s.youtube_oauth_configured?'مكتمل':'يحتاج إعداد بيانات Google OAuth',s.youtube_oauth_configured],
+   ['بيانات YouTube العامة',s.youtube_public_data_configured?'مهيأة':'غير مهيأة',s.youtube_public_data_configured],
+   ['Higgsfield', 'متصل داخل ChatGPT فقط؛ ليس تكاملاً خادمياً داخل Vercel',false],
+   ['رفع YouTube', 'الحساب متصل عبر Windsor؛ يتطلب رابط فيديو عام',false]
+  ];
+  box.innerHTML=rows.map(([name,value,ok])=>'<div class="task"><span>'+escapeHtml(name)+'<small>'+escapeHtml(value)+'</small></span><span class="pill '+(ok?'green':'amber')+'">'+(ok?'جاهز':'يحتاج عمل')+'</span></div>').join('');
+  if(!s.youtube_oauth_configured){note.textContent='ربط YouTube OAuth لن يكتمل حتى تُضاف YOUTUBE_CLIENT_ID وYOUTUBE_CLIENT_SECRET في Vercel، ثم تتم موافقة Google على القناة.';link.hidden=false}
+  else{note.textContent='بيانات OAuth موجودة. افتح رابط الربط ووافق من حساب القناة.';link.hidden=false}
+ }catch(e){box.innerHTML='<p class="hint">تعذر قراءة حالة Backend: '+escapeHtml(e.message)+'</p>'}
+}
+$('refreshIntegrations')?.addEventListener('click',refreshIntegrations);
+refreshIntegrations();
+
 render();
