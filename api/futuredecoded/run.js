@@ -32,7 +32,7 @@ async function youtubeContext(apiKey) {
   searchUrl.search = new URLSearchParams({
     part: "snippet", type: "video", order: "viewCount", maxResults: "12",
     publishedAfter: new Date(Date.now() - 30 * 86400000).toISOString(),
-    q: NICHE, key: apiKey
+    q: "animated mystery shorts history science technology AI", key: apiKey
   });
   const searchResponse = await fetch(searchUrl, { signal: AbortSignal.timeout(12000) });
   const searchData = await searchResponse.json();
@@ -98,7 +98,7 @@ Rules:
 - Provide exactly 7 timed storyboard scenes, each exactly 8 seconds (0-8 through 48-56), with original visual direction, caption, and a complete standalone Higgsfield Seedance 2.5 video prompt.
 - No copyrighted clips, copyrighted music, or copied competitor scripts.
 - Each higgsfield_prompt must be a complete 8-second vertical 9:16 cinematic prompt with subject, action, environment, camera movement, lens, lighting, atmosphere, realistic motion and continuity. No generated text, subtitles, logos, UI or captions; add captions in editing.
-- Do not claim an MP4 has been rendered. Return a Google Flow-ready prompt package only.
+- Do not claim an MP4 has been rendered. Return a Higgsfield-ready prompt package only.
 - Never upload or publish. Human approval is mandatory.
 Return valid JSON only, with keys: status, selected_idea, rationale, audience, evidence_and_uncertainty, scorecard (demand, competition_opportunity, advertiser_suitability, repeatability, production_feasibility each 1-10 with explanation), hooks (3), chosen_hook, script, higgsfield_visual_style, continuity_bible, storyboard (array of {start,end,voiceover,visual_prompt,higgsfield_prompt,on_screen_caption}), title, description, hashtags (array), fact_check (array of {claim,source_url,verification_status,note}), editing_notes, estimated_duration_seconds, approval_required, publish_automatically.
 Set status to "draft_ready"; approval_required true; publish_automatically false.`;
@@ -125,7 +125,7 @@ Set status to "draft_ready"; approval_required true; publish_automatically false
     try { production = JSON.parse(text); }
     catch { return json(response, { error: "AI returned malformed JSON.", raw_output: text.slice(0, 12000) }, 502); }
     const groundedUrls = new Set(grounding_sources.map(source => source.url));
-    const factCheck = production.fact_check;
+    if (!Array.isArray(production.storyboard) || production.storyboard.length !== 7 || production.storyboard.some(scene => !scene || typeof scene.higgsfield_prompt !== "string" || !scene.higgsfield_prompt.trim())) {\n      return json(response, { error: "Production validation failed: exactly seven complete Higgsfield scene prompts are required.", grounding_sources }, 422);\n    }\n    const factCheck = production.fact_check;
     if (!Array.isArray(factCheck) || !factCheck.length || factCheck.some(item => !item || !item.claim || item.verification_status !== "verified" || !groundedUrls.has(item.source_url))) {
       return json(response, { error: "Evidence gate blocked production: every factual claim needs a matching Google Search source URL and verified status.", grounding_sources }, 422);
     }
@@ -137,8 +137,8 @@ Set status to "draft_ready"; approval_required true; publish_automatically false
       youtube_context: youtube,
       grounding_sources,
       production,
-      google_flow_pack: {
-        platform: "Google Flow",
+      higgsfield_pack: {
+        platform: "Higgsfield",\n        model: "seedance_2_5",
         aspect_ratio: "9:16",
         clip_duration_seconds: 8,
         generated_sequence_seconds: 56,
@@ -151,8 +151,8 @@ Set status to "draft_ready"; approval_required true; publish_automatically false
           voiceover: scene.voiceover || "", on_screen_caption: scene.on_screen_caption || ""
         }))
       },
-      media_status: "google_flow_prompt_pack_ready",
-      media_note: "This endpoint creates the Google Flow prompts, not the video file. Google Flow is a browser-based product; this project has no official Flow API connection. An eligible operator must generate and download the seven clips in Flow, assemble/trim them to 55 seconds, then upload the final file.",
+      media_status: "higgsfield_prompt_pack_ready",
+      media_note: "This endpoint creates Higgsfield-ready prompts only; it does not submit generation jobs. Higgsfield is connected inside ChatGPT, not as a server-side Vercel credential. Generate the seven clips through the connected Higgsfield workflow after checking the estimated credit cost, then assemble and review the 55-second MP4. This endpoint spends no media credits.",
       approval_required: true,
       publish_automatically: false
     });
