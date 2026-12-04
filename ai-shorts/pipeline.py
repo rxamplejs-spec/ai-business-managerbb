@@ -94,9 +94,19 @@ Include exactly one report for every supplied specialist, preserve each exact ag
     panel_raw = gemini(panel_prompt, max_tokens=7000, temperature=0.5, json_mode=True)
     try:
         panel_data = json.loads(panel_raw)
-        reports = panel_data if isinstance(panel_data, list) else panel_data.get("reports", [])
-    except (json.JSONDecodeError, AttributeError, TypeError) as exc:
-        raise RuntimeError("12-specialist panel returned invalid JSON: " + str(exc)) from exc
+    except json.JSONDecodeError:
+        repair_panel_prompt = f"""Convert the specialist response below into valid JSON only. Preserve all information without inventing anything. Return exactly this shape: {{"reports":[{{"agent":"exact configured agent name","role":"configured role","output":"specialist findings"}}]}}. Include one report for each of the 12 configured specialists. Source response: {panel_raw}"""
+        repaired_panel = gemini(repair_panel_prompt, max_tokens=7000, temperature=0.1, json_mode=True)
+        try:
+            panel_data = json.loads(repaired_panel)
+        except json.JSONDecodeError as exc:
+            raise RuntimeError("12-specialist panel JSON repair failed: " + str(exc)) from exc
+    if isinstance(panel_data, list):
+        reports = panel_data
+    elif isinstance(panel_data, dict):
+        reports = panel_data.get("reports", [])
+    else:
+        raise RuntimeError("12-specialist panel returned an unsupported data structure.")
     expected_agents = {agent["name"] for agent in agents}
     received_agents = {report.get("agent") or report.get("name") for report in reports if isinstance(report, dict)}
     if len(reports) != 12 or received_agents != expected_agents:
