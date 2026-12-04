@@ -89,8 +89,9 @@ Historical channel learnings: ${CHANNEL_LEARNINGS}
 Goal: sustainable views, audience retention, originality, advertiser suitability, and monetization readiness.
 Live/public context: ${JSON.stringify(youtube)}
 Rules:
-- Use only evidence present in the supplied context; label assumptions and uncertainty.
-- Do not invent private YouTube Analytics metrics, trends, sources, view counts, or audience demographics.
+- Use Google Search grounding to research the selected topic; prefer official institutions, peer-reviewed research, reputable museums and established publishers.
+- Do not invent private YouTube Analytics metrics, view counts, or audience demographics.
+- Every factual claim in the script must be supported by a source returned in groundingMetadata. If evidence is weak or conflicting, omit the claim or label it uncertain.
 - Public channel statistics are not private YouTube Analytics. Clearly state that private analytics require YouTube OAuth and owner authorization.
 - Prefer a distinct, visually explainable topic and a strong honest hook; no misleading clickbait.
 - Script must be natural spoken English, about 110-140 words, timed for 50-60 seconds.
@@ -99,7 +100,7 @@ Rules:
 - Each flow_prompt must be a complete 8-second vertical 9:16 cinematic prompt with subject, action, environment, camera movement, lens, lighting, atmosphere, realistic motion and continuity. No generated text, subtitles, logos, UI or captions; add captions in editing.
 - Do not claim an MP4 has been rendered. Return a Google Flow-ready prompt package only.
 - Never upload or publish. Human approval is mandatory.
-Return valid JSON only, with keys: status, selected_idea, rationale, audience, evidence_and_uncertainty, scorecard (demand, competition_opportunity, advertiser_suitability, repeatability, production_feasibility each 1-10 with explanation), hooks (3), chosen_hook, script, flow_visual_style, continuity_bible, storyboard (array of {start,end,voiceover,visual_prompt,flow_prompt,on_screen_caption}), title, description, hashtags (array), fact_check (array of {claim,verification_needed,suggested_source}), editing_notes, estimated_duration_seconds, approval_required, publish_automatically.
+Return valid JSON only, with keys: status, selected_idea, rationale, audience, evidence_and_uncertainty, scorecard (demand, competition_opportunity, advertiser_suitability, repeatability, production_feasibility each 1-10 with explanation), hooks (3), chosen_hook, script, flow_visual_style, continuity_bible, storyboard (array of {start,end,voiceover,visual_prompt,flow_prompt,on_screen_caption}), title, description, hashtags (array), fact_check (array of {claim,source_url,verification_status,note}), editing_notes, estimated_duration_seconds, approval_required, publish_automatically.
 Set status to "draft_ready"; approval_required true; publish_automatically false.`;
 
     const upstream = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(MODEL) + ":generateContent?key=" + encodeURIComponent(geminiKey), {
@@ -107,23 +108,34 @@ Set status to "draft_ready"; approval_required true; publish_automatically false
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
         contents: [{ role: "user", parts: [{ text: prompt }] }],
-        generationConfig: { temperature: 0.65, maxOutputTokens: 6000, responseMimeType: "application/json" }
+        generationConfig: { temperature: 0.65, maxOutputTokens: 6000, responseMimeType: "application/json" },
+        tools: [{ googleSearch: {} }]
       }),
       signal: AbortSignal.timeout(55000)
     });
     const payload = await upstream.json();
     if (!upstream.ok) return json(response, { error: "Gemini request failed.", provider_status: upstream.status, details: payload?.error?.message || "Unknown provider error." }, 502);
-    const text = (payload?.candidates?.[0]?.content?.parts || []).map(part => part.text || "").join("").trim();
+    const candidate = payload?.candidates?.[0] || {};
+    const text = (candidate?.content?.parts || []).map(part => part.text || "").join("").trim();
     if (!text) return json(response, { error: "Gemini returned an empty response." }, 502);
+    const grounding = candidate.groundingMetadata || {};
+    const grounding_sources = (grounding.groundingChunks || []).map(chunk => chunk.web || {}).filter(web => web.uri).map(web => ({title:web.title || "",url:web.uri,domain:web.domain || ""}));
+    if (!grounding_sources.length) return json(response, { error: "Evidence gate blocked production: Google Search returned no grounding sources." }, 422);
     let production;
     try { production = JSON.parse(text); }
     catch { return json(response, { error: "AI returned malformed JSON.", raw_output: text.slice(0, 12000) }, 502); }
+    const groundedUrls = new Set(grounding_sources.map(source => source.url));
+    const factCheck = production.fact_check;
+    if (!Array.isArray(factCheck) || !factCheck.length || factCheck.some(item => !item || !item.claim || item.verification_status !== "verified" || !groundedUrls.has(item.source_url))) {
+      return json(response, { error: "Evidence gate blocked production: every factual claim needs a matching Google Search source URL and verified status.", grounding_sources }, 422);
+    }
 
     return json(response, {
       ok: true,
       channel: CHANNEL_URL,
       created_at: new Date().toISOString(),
       youtube_context: youtube,
+      grounding_sources,
       production,
       google_flow_pack: {
         platform: "Google Flow",
