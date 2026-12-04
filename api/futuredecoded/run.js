@@ -1,7 +1,7 @@
 const CHANNEL_URL = "https://youtube.com/@futuredecoded-q7u";
 const MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
-const NICHE = "animated POV mysteries, forbidden places, and hidden-history mini-stories";
-const CHANNEL_LEARNINGS = "Channel baseline reviewed 2026-12-04: 10,106 lifetime views, 12 subscribers, 22 videos. Strongest lifetime-view formats in the connected channel snapshot: haunted-house mystery (1,728), Death Island / forbidden place (1,633), Great Pyramid POV history (1,151), Memories on Rice Paper (1,119), and Saydnaya POV (1,061). Treat these as historical format signals, not current trend metrics.";
+const NICHE = "AI-selected high-potential English Shorts niche; compare historical mysteries, animated POV storytelling, science curiosities, technology and AI explainers, and other advertiser-suitable formats before choosing.";
+const CHANNEL_LEARNINGS = "Verified channel snapshot 2026-12-04: 10,106 lifetime views, 12 subscribers, 22 published videos. Last-30-day connected Analytics sample: 6 views across 5 video-day rows, too small to infer a stable trend. Strongest lifetime-view formats in the channel snapshot: haunted-house mystery (1,728), Death Island / forbidden place (1,633), Great Pyramid POV history (1,151), Memories on Rice Paper (1,119), and Saydnaya POV (1,061). Treat lifetime leaders as historical creative signals only; do not assume they represent current demand.";
 const MAX_BODY = 12000;
 
 function json(res, data, status = 200) {
@@ -86,7 +86,7 @@ Channel URL: ${CHANNEL_URL}
 Format: English YouTube Short, 9:16, 30-60 seconds (target 55 seconds).
 Preferred niche: ${NICHE}
 Historical channel learnings: ${CHANNEL_LEARNINGS}
-Goal: sustainable views, audience retention, originality, advertiser suitability, and monetization readiness.
+Goal: sustainable views, audience retention, originality, advertiser suitability, and monetization readiness. Compare at least 4 candidate formats, score demand and competition using current grounded evidence, then select the strongest repeatable option. Do not automatically keep the channel in its existing niche. Avoid directing content specifically at children unless evidence strongly supports it and all child-directed compliance implications are explicitly considered.
 Live/public context: ${JSON.stringify(youtube)}
 Rules:
 - Use Google Search grounding to research the selected topic; prefer official institutions, peer-reviewed research, reputable museums and established publishers.
@@ -95,12 +95,12 @@ Rules:
 - Public channel statistics are not private YouTube Analytics. Clearly state that private analytics require YouTube OAuth and owner authorization.
 - Prefer a distinct, visually explainable topic and a strong honest hook; no misleading clickbait.
 - Script must be natural spoken English, about 110-140 words, timed for 50-60 seconds.
-- Provide exactly 7 timed storyboard scenes, each exactly 8 seconds (0-8 through 48-56), with original visual direction, caption, and a complete standalone Google Flow video prompt.
+- Provide exactly 7 timed storyboard scenes, each exactly 8 seconds (0-8 through 48-56), with original visual direction, caption, and a complete standalone Higgsfield Seedance 2.5 video prompt.
 - No copyrighted clips, copyrighted music, or copied competitor scripts.
-- Each flow_prompt must be a complete 8-second vertical 9:16 cinematic prompt with subject, action, environment, camera movement, lens, lighting, atmosphere, realistic motion and continuity. No generated text, subtitles, logos, UI or captions; add captions in editing.
+- Each higgsfield_prompt must be a complete 8-second vertical 9:16 cinematic prompt with subject, action, environment, camera movement, lens, lighting, atmosphere, realistic motion and continuity. No generated text, subtitles, logos, UI or captions; add captions in editing.
 - Do not claim an MP4 has been rendered. Return a Google Flow-ready prompt package only.
 - Never upload or publish. Human approval is mandatory.
-Return valid JSON only, with keys: status, selected_idea, rationale, audience, evidence_and_uncertainty, scorecard (demand, competition_opportunity, advertiser_suitability, repeatability, production_feasibility each 1-10 with explanation), hooks (3), chosen_hook, script, flow_visual_style, continuity_bible, storyboard (array of {start,end,voiceover,visual_prompt,flow_prompt,on_screen_caption}), title, description, hashtags (array), fact_check (array of {claim,source_url,verification_status,note}), editing_notes, estimated_duration_seconds, approval_required, publish_automatically.
+Return valid JSON only, with keys: status, selected_idea, rationale, audience, evidence_and_uncertainty, scorecard (demand, competition_opportunity, advertiser_suitability, repeatability, production_feasibility each 1-10 with explanation), hooks (3), chosen_hook, script, higgsfield_visual_style, continuity_bible, storyboard (array of {start,end,voiceover,visual_prompt,higgsfield_prompt,on_screen_caption}), title, description, hashtags (array), fact_check (array of {claim,source_url,verification_status,note}), editing_notes, estimated_duration_seconds, approval_required, publish_automatically.
 Set status to "draft_ready"; approval_required true; publish_automatically false.`;
 
     const upstream = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(MODEL) + ":generateContent?key=" + encodeURIComponent(geminiKey), {
@@ -143,11 +143,11 @@ Set status to "draft_ready"; approval_required true; publish_automatically false
         clip_duration_seconds: 8,
         generated_sequence_seconds: 56,
         final_target_seconds: 55,
-        global_style: production.flow_visual_style || "",
+        global_style: production.higgsfield_visual_style || "",
         continuity_bible: production.continuity_bible || "",
         clips: (production.storyboard || []).map((scene, index) => ({
           clip: index + 1, start: index * 8, end: (index + 1) * 8,
-          duration_seconds: 8, prompt: scene.flow_prompt || scene.visual_prompt,
+          duration_seconds: 8, prompt: scene.higgsfield_prompt || scene.visual_prompt,
           voiceover: scene.voiceover || "", on_screen_caption: scene.on_screen_caption || ""
         }))
       },
