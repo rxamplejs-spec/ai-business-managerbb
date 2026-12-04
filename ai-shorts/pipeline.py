@@ -9,7 +9,7 @@ OUT = Path("output")
 OUT.mkdir(exist_ok=True)
 API_KEY = (os.environ.get("GEMINI_API_KEY") or "").strip()
 MODEL = (os.environ.get("GEMINI_MODEL") or "gemini-2.5-flash").strip()
-NICHE = (os.environ.get("SHORTS_NICHE") or "AI, future technology, science breakthroughs, and surprising explainers").strip()
+NICHE = (os.environ.get("SHORTS_NICHE") or "animated POV mysteries, forbidden places, and hidden-history mini-stories").strip()
 LANG = (os.environ.get("SHORTS_LANGUAGE") or "English").strip()
 DURATION = int(os.environ.get("SHORTS_DURATION_SECONDS") or "55")
 if not 30 <= DURATION <= 60:
@@ -62,7 +62,7 @@ def main():
         raise RuntimeError("Missing GEMINI_API_KEY GitHub Actions secret. Add it in Settings > Secrets and variables > Actions.")
     agents = json.loads((ROOT/"agents.json").read_text(encoding="utf-8"))["agents"]
     signals = youtube_signals()
-    context = {"channel":"FutureDecoded","channel_url":"https://youtube.com/@futuredecoded-q7u","niche":NICHE,"language":LANG,"target_seconds":DURATION,"format":"9:16 YouTube Short","public_youtube_signals":signals,"rules":["Original scripts only; no copying.","Never invent analytics, sources, factual claims or trend metrics.","Mark claims requiring verification.","Advertiser-friendly and useful content; no misleading clickbait.","This is a draft; never upload or publish."]}
+    context = {"channel":"FutureDecoded","channel_url":"https://youtube.com/@futuredecoded-q7u","niche":NICHE,"language":LANG,"target_seconds":DURATION,"format":"9:16 YouTube Short","public_youtube_signals":signals,"channel_historical_learnings":channel_learnings,"rules":["Original scripts only; no copying.","Never invent analytics, sources, factual claims or trend metrics.","Mark claims requiring verification.","Advertiser-friendly and useful content; no misleading clickbait.","This is a draft; never upload or publish."]}
     reports = []
     for index, agent in enumerate(agents, 1):
         prompt = f"""You are {agent['role']}, specialist {index} of 12 for FutureDecoded.
