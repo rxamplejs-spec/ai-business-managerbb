@@ -94,8 +94,8 @@ Include exactly one report for every supplied specialist, preserve each exact ag
     panel_raw = gemini(panel_prompt, max_tokens=7000, temperature=0.5, json_mode=True)
     try:
         panel_data = json.loads(panel_raw)
-        reports = panel_data["reports"]
-    except (json.JSONDecodeError, KeyError, TypeError) as exc:
+        reports = panel_data if isinstance(panel_data, list) else panel_data.get("reports", [])
+    except (json.JSONDecodeError, AttributeError, TypeError) as exc:
         raise RuntimeError("12-specialist panel returned invalid JSON: " + str(exc)) from exc
     expected_agents = {agent["name"] for agent in agents}
     received_agents = {report.get("agent") for report in reports if isinstance(report, dict)}
