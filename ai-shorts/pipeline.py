@@ -91,6 +91,7 @@ def main():
     panel_prompt = f"""You are the coordinated 12-specialist production panel for FutureDecoded.
 Each specialist must contribute independently according to their role and goal. Do not invent data or claim access to private analytics.
 Project context: {json.dumps(context, ensure_ascii=False)}
+Research limitation: this workflow has no general web-search access. Do not treat model memory as live verification. Do not invent source names, URLs, archaeological consensus, dates, exact counts, population estimates, or numerical measurements. Omit unsupported precise claims from the script and flag unresolved claims for manual fact-checking.
 Specialist specifications: {agent_specs}
 Return valid JSON only in this exact shape:
 {{"reports":[{{"agent":"exact agent name","role":"exact role","output":"concise evidence-aware recommendations"}}]}}
@@ -140,7 +141,9 @@ Requirements:
 - English spoken script: 110-140 words, accurate, compelling and natural.
 - storyboard: exactly 7 scenes, each exactly 8 seconds (0-8, 8-16, ... 48-56), with numeric start/end, voiceover, visual_prompt, flow_prompt, and on_screen_caption. The generated Flow clips total 56 seconds; final editor trims to 55 seconds.
 - title <= 100 chars; description <= 4500 chars; hashtags array of 3-5 strings without #.
-- fact_check array lists factual claims requiring verification; do not invent sources.
+- fact_check must be an array of objects with claim, source_url (null unless the exact URL is genuinely known), verification_status, and note. Never invent a URL or imply a source was checked when it was not.
+- Evidence gate: this workflow has no general web search. Do not treat model memory as verification. Omit precise numbers, dates, level counts, population estimates, archaeological attributions and absolute claims unless a reliable source is supplied in the context. Avoid phrases such as "researchers say" unless a source is identified. State uncertainty plainly.
+- Do not use popular but disputed claims as facts, including unsupported exact floor counts, population capacities, or claims that an entire site is unmapped.
 - flow_visual_style: one concise global visual style bible for the whole film. continuity_bible: concise continuity rules for recurring characters, locations, props and color grade. Each storyboard scene must include flow_prompt: a complete standalone Google Flow prompt for one 8-second vertical 9:16 cinematic clip, specifying subject, action, environment, camera/lens/movement, lighting, mood, physical realism, and continuity. No text, captions, logos, subtitles, UI, or watermark in generated footage; captions are added in editing.
 - Keep monetization suitability and viewer retention in mind; do not promise views or revenue."""
     raw = gemini(prompt, max_tokens=6000, temperature=0.4, json_mode=True)
@@ -152,7 +155,7 @@ Requirements:
         if not production.get(key):
             raise RuntimeError("Production package missing required field: " + key)
     if len(str(production["script"]).split()) < 100:
-        repair_prompt = f"""The draft below is too short for a 55-second Short. Rewrite the spoken script to 110-130 natural English words, preserving the same topic and factual caution. Rebuild the storyboard with 6-10 scenes covering 0-55 seconds, matching the revised narration. Return the complete production JSON with the same required keys: selected_idea, rationale, audience, evidence_and_uncertainty, script, storyboard, title, description, hashtags, fact_check, editing_notes, estimated_duration_seconds.
+        repair_prompt = f"""The draft below is too short for a 55-second Short. Rewrite the spoken script to 110-130 natural English words, preserving the same topic and factual caution. Do not introduce unsupported precise facts. Rebuild the storyboard with exactly 7 scenes of 8 seconds each and complete standalone flow_prompt values. Return the complete production JSON with the same required keys: selected_idea, rationale, audience, evidence_and_uncertainty, script, flow_visual_style, continuity_bible, storyboard, title, description, hashtags, fact_check, editing_notes, estimated_duration_seconds.
 Draft: {json.dumps(production, ensure_ascii=False)}"""
         repaired = gemini(repair_prompt, max_tokens=6000, temperature=0.3, json_mode=True)
         try:
