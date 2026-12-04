@@ -262,10 +262,6 @@ Draft: {json.dumps(production, ensure_ascii=False)}"""
     for clip in higgsfield_pack["clips"]:
         higgsfield_md += ["", f"## Clip {clip['clip']} — {clip['start']}–{clip['end']}s", f"**Voiceover:** {clip['voiceover']}", f"**Caption for editor only:** {clip['on_screen_caption']}", "", "### Generate in Higgsfield", clip["prompt"]]
     (OUT/"higgsfield-prompts.md").write_text("\n".join(higgsfield_md), encoding="utf-8")
-    higgsfield_md = ["# FutureDecoded — Higgsfield Seedance 2.5 prompts", f"**Topic:** {production.get('selected_idea', NICHE)}", "**Format:** 9:16 vertical", "**Plan:** 7 clips × 8 seconds = 56 seconds; trim final sequence to 55 seconds.", "", "## Global visual style", higgsfield_pack["global_style"], "", "## Continuity bible", higgsfield_pack["continuity_bible"]]
-    for clip in higgsfield_pack["clips"]:
-        higgsfield_md += ["", f"## Clip {clip['clip']} — {clip['start']}–{clip['end']}s", f"**Voiceover:** {clip['voiceover']}", f"**Caption for editor only:** {clip['on_screen_caption']}", "", "### Generate in Higgsfield", clip["prompt"]]
-    (OUT/"higgsfield-prompts.md").write_text("\n".join(higgsfield_md), encoding="utf-8")
     md = [f"# FutureDecoded Shorts Draft — {stamp}", f"**Topic:** {production.get('selected_idea', NICHE)}", f"**Target:** {DURATION} seconds", "**Status:** Draft only. Human approval required. Not uploaded or published.", "", "## Script", production["script"], "", "## Fact check"]
     for claim in production.get("fact_check", []):
         md.append("- " + (json.dumps(claim, ensure_ascii=False) if isinstance(claim, dict) else str(claim)))
@@ -280,8 +276,8 @@ Draft: {json.dumps(production, ensure_ascii=False)}"""
         md.append(f"- {source.get('title', 'Source')}: {source['url']}")
     (OUT/f"shorts-{stamp}.md").write_text("\n".join(md), encoding="utf-8")
 
-    print("Higgsfield prompt pack generated: 7 standalone 8-second clips, plus script, narration cues and editorial captions.")
-    print("No fake/static MP4 is rendered. Generate the seven clips in Higgsfield, then assemble and review the final 55-second Short. Nothing was uploaded or published.")
+    print("Higgsfield prompt pack generated: 7 standalone 8-second Seedance 2.5 prompts, plus script, narration cues and captions.")
+    print("No video was rendered and no media credits were spent. Generate the clips in Higgsfield after checking cost, then assemble and review the 55-second Short. Nothing was uploaded or published.")
 
 if __name__ == "__main__":
     try:
