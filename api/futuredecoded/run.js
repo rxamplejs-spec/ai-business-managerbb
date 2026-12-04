@@ -1,6 +1,7 @@
 const CHANNEL_URL = "https://youtube.com/@futuredecoded-q7u";
 const MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash";
-const NICHE = "animated POV mysteries, forbidden places, and hidden-history mini-stories";\nconst CHANNEL_LEARNINGS = "Channel baseline reviewed 2026-12-04: 10,106 lifetime views, 12 subscribers, 22 videos. Strongest lifetime-view formats in the connected channel snapshot: haunted-house mystery (1,728), Death Island / forbidden place (1,633), Great Pyramid POV history (1,151), Memories on Rice Paper (1,119), and Saydnaya POV (1,061). Treat these as historical format signals, not current trend metrics.";
+const NICHE = "animated POV mysteries, forbidden places, and hidden-history mini-stories";
+const CHANNEL_LEARNINGS = "Channel baseline reviewed 2026-12-04: 10,106 lifetime views, 12 subscribers, 22 videos. Strongest lifetime-view formats in the connected channel snapshot: haunted-house mystery (1,728), Death Island / forbidden place (1,633), Great Pyramid POV history (1,151), Memories on Rice Paper (1,119), and Saydnaya POV (1,061). Treat these as historical format signals, not current trend metrics.";
 const MAX_BODY = 12000;
 
 function json(res, data, status = 200) {
@@ -82,7 +83,7 @@ export default async function handler(request, response) {
 
 Channel: FutureDecoded
 Channel URL: ${CHANNEL_URL}
-Format: English YouTube Short, 9:16, 30-60 seconds (target 55 seconds).
+Format: English YouTube Short, 9:16, 30-60 seconds (target 55 seconds).\nPreferred niche: ${NICHE}\nHistorical channel learnings: ${CHANNEL_LEARNINGS}
 Goal: sustainable views, audience retention, originality, advertiser suitability, and monetization readiness.
 Live/public context: ${JSON.stringify(youtube)}
 Rules:
