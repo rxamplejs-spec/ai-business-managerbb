@@ -98,11 +98,25 @@ Include exactly one report for every supplied specialist, preserve each exact ag
     except (json.JSONDecodeError, AttributeError, TypeError) as exc:
         raise RuntimeError("12-specialist panel returned invalid JSON: " + str(exc)) from exc
     expected_agents = {agent["name"] for agent in agents}
-    received_agents = {report.get("agent") for report in reports if isinstance(report, dict)}
+    received_agents = {report.get("agent") or report.get("name") for report in reports if isinstance(report, dict)}
     if len(reports) != 12 or received_agents != expected_agents:
         raise RuntimeError("12-specialist panel must return exactly one valid report for each of the 12 configured agents.")
+    agent_specs_by_name = {agent["name"]: agent for agent in agents}
+    normalized_reports = []
+    for report in reports:
+        name = report.get("agent") or report.get("name")
+        spec = agent_specs_by_name[name]
+        output = report.get("output") or report.get("recommendations") or report.get("analysis")
+        if not output:
+            candidate = report.get("role")
+            output = candidate if candidate and candidate != spec["role"] else json.dumps(
+                {key: value for key, value in report.items() if key not in ("agent", "name", "role")},
+                ensure_ascii=False
+            )
+        normalized_reports.append({"agent": name, "role": spec["role"], "output": str(output)})
+    reports = normalized_reports
     for index, report in enumerate(reports, 1):
-        print(f"[{index}/12] {report.get('role', 'Specialist')} complete", flush=True)
+        print(f"[{index}/12] {report['role']} complete", flush=True)
 
     prompt = f"""Act as executive producer. Synthesize these 12 specialist reports into one complete, production-ready FutureDecoded Shorts package.
 Context: {json.dumps(context, ensure_ascii=False)}
