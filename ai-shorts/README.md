@@ -1,54 +1,53 @@
-# AI Shorts Studio — 12-Agent Daily Production
+# FutureDecoded AI Shorts Studio — 12 Specialist Passes
 
-This draft-first workflow produces one English FutureDecoded Short per run. It prioritizes sustainable audience growth, viewer satisfaction, originality, advertiser suitability, and monetization readiness. No view or revenue outcome is guaranteed.
+The manual-first production workflow creates one English YouTube Short draft per run. It optimizes for honest hooks, audience retention, originality, advertiser suitability, and monetization readiness. Views and revenue are not guaranteed.
 
 ## The 12 specialist passes
 
-1. Trend Scout — identifies timely topics from available evidence.
-2. Market & Monetization Analyst — assesses demand, competition, advertiser suitability, repeatability, and feasibility without inventing RPM.
-3. Retention & Recommendation Analyst — improves hook, pacing, payoff, and viewer satisfaction; no secret algorithm claims.
-4. Audience Strategist — defines the English-speaking target viewer.
-5. Idea Director — selects an original topic.
-6. Fact Checker — flags claims and sources requiring verification.
-7. Hook Writer — creates honest openings.
-8. English Scriptwriter — writes the spoken script.
-9. Storyboard Artist — creates timed 9:16 scenes.
-10. Visual Director — specifies visual direction.
-11. Editor & Sound Director — specifies captions, narration, cuts, and sound.
-12. Quality, SEO & Monetization Readiness — checks originality, suitability, metadata, and policy risks.
+1. Trend Scout
+2. Market & Monetization Analyst
+3. Retention & Recommendation Analyst
+4. Audience Strategist
+5. Idea Director
+6. Fact Checker
+7. Hook Writer
+8. English Scriptwriter
+9. Storyboard Artist
+10. Visual Director
+11. Editor & Sound Director
+12. Quality, SEO & Monetization Readiness
 
-These are 12 sequential specialist passes sharing one Gemini model, not 12 separate paid agents.
+These are coordinated specialist passes using one Gemini model, not twelve independent paid agents.
 
-## What the GitHub Actions workflow does
+## What happens in each workflow run
 
-- Runs daily at 16:17 UTC (18:17 Egypt time), on manual dispatch, and when production files change.
-- Optionally samples public YouTube search signals when `YOUTUBE_DATA_API_KEY` is configured.
-- Runs the 12 specialist passes and a final executive-producer synthesis.
-- Saves JSON and Markdown production briefs.
-- Uses Edge TTS for English narration and FFmpeg to render a vertical 1080x1920 MP4 with animated typography and timed captions.
-- Uploads the MP4 and review package as a GitHub Actions artifact retained for 14 days.
-- Optionally sends a Telegram text notification.
+- The workflow is manual-only.
+- Gemini produces the research-backed script, seven timed 9:16 prompts, fact-check references, titles, descriptions and captions.
+- The evidence gate rejects unsupported factual claims or missing source URLs.
+- PixVerse generation is optional and OFF by default.
+- If the owner explicitly enables \`generate_pixverse_video\`, the renderer checks API balance and a maximum credit budget, then creates seven 8-second V6 clips at 720p.
+- Edge TTS supplies English narration; FFmpeg stitches the clips, burns editorial captions and trims the result to 55 seconds.
+- Outputs are stored as a GitHub Actions artifact for 14 days.
 
-## Important limitations
+## PixVerse API requirements
 
-- The current free renderer creates typography-led motion graphics, narration, and captions. It does not generate custom AI images or cinematic footage.
-- YouTube Data API search results are public signals, not private channel Analytics.
-- YouTube OAuth upload and private Analytics are not configured. No video is uploaded or published.
-- WhatsApp reply-driven APPROVE/REVISE handling is not implemented. Review the artifact manually.
-- The output is draft-only. The workflow always sets approval_required=true and publish_automatically=false.
+- Add \`PIXVERSE_API_KEY\` as a GitHub Actions repository secret.
+- API access and API credits are separate from PixVerse Web/App subscriptions and free daily app credits.
+- API access may require developer qualification/review.
+- Seven 8-second V6 clips at 720p are estimated at about 504 API credits at the published no-audio reference rate. The live API response and billing ledger determine actual usage.
+- The workflow will not spend credits unless the owner enables the paid-generation input.
+
+## Publishing and approval
+
+The YouTube channel is connected via Windsor.ai, but the uploader requires a public video URL. GitHub Actions artifacts are not public video URLs; a secure temporary hosting handoff still needs to be configured. No upload or public publishing is automatic. The owner must review the MP4 and explicitly approve publication.
 
 ## Required GitHub Actions secrets
 
-- `GEMINI_API_KEY` — required. This must be added separately to GitHub Actions; a Vercel environment variable is not automatically shared with GitHub.
-- `YOUTUBE_DATA_API_KEY` — optional public YouTube search sampling.
-- `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` — optional text notifications.
+- \`GEMINI_API_KEY\` — required for research and script generation.
+- \`PIXVERSE_API_KEY\` — required only for PixVerse rendering.
+- \`YOUTUBE_DATA_API_KEY\` — optional public YouTube search signals.
+- \`TELEGRAM_BOT_TOKEN\` and \`TELEGRAM_CHAT_ID\` — optional notifications.
 
-Optional repository variables:
-- `SHORTS_NICHE` (default: animated POV mysteries, forbidden places, and hidden-history mini-stories)
-- `SHORTS_LANGUAGE` (default: English)
-- `SHORTS_DURATION_SECONDS` (default: 55; allowed 30–60)
-- `GEMINI_MODEL` (default: gemini-2.5-flash)
+## Workflow
 
-## Run and retrieve
-
-Open GitHub → Actions → **FutureDecoded Daily Shorts Production** → Run workflow. When completed, download the artifact named `futuredecoded-short-<run number>`. It contains the MP4 and its JSON/Markdown production files.
+Open GitHub → Actions → **FutureDecoded PixVerse Production** → Run workflow. Leave paid video generation OFF for a script-only run. Enable it only after the PixVerse API key and acceptable credit budget are confirmed.
