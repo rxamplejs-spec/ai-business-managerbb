@@ -1,5 +1,5 @@
 const CHANNEL_URL = "https://youtube.com/@futuredecoded-q7u";
-const MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+const MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash";\nconst NICHE = "animated POV mysteries, forbidden places, and hidden-history mini-stories";\nconst CHANNEL_LEARNINGS = "Channel baseline reviewed 2026-12-04: 10,106 lifetime views, 12 subscribers, 22 videos. Strongest lifetime-view formats in the connected channel snapshot: haunted-house mystery (1,728), Death Island / forbidden place (1,633), Great Pyramid POV history (1,151), Memories on Rice Paper (1,119), and Saydnaya POV (1,061). Treat these as historical format signals, not current trend metrics.";
 const MAX_BODY = 12000;
 
 function json(res, data, status = 200) {
@@ -30,7 +30,7 @@ async function youtubeContext(apiKey) {
   searchUrl.search = new URLSearchParams({
     part: "snippet", type: "video", order: "viewCount", maxResults: "12",
     publishedAfter: new Date(Date.now() - 30 * 86400000).toISOString(),
-    q: "AI technology science future explained", key: apiKey
+    q: NICHE, key: apiKey
   });
   const searchResponse = await fetch(searchUrl, { signal: AbortSignal.timeout(12000) });
   const searchData = await searchResponse.json();
