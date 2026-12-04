@@ -15,7 +15,11 @@ The workflow is \`.github/workflows/daily-shorts.yml\` and is manual-only.
 - The workflow checks the API balance and a configurable maximum estimated credit budget before submitting video tasks.
 - The resulting MP4 is a draft artifact only. It is not uploaded or published.
 
-### Required PixVerse setup
+### Required secrets for GitHub Actions
+- `GEMINI_API_KEY` is required for research and script generation. A Vercel environment variable is not automatically shared with GitHub Actions; add the GitHub Actions secret separately if it is not already present.
+- `PIXVERSE_API_KEY` is required only for the optional paid video-generation step.
+
+## Required PixVerse setup
 1. Open the PixVerse API Platform: https://platform.pixverse.ai
 2. Sign in and check whether API access is enabled. API access may require developer qualification/review.
 3. Create an API key in the API Platform account settings.
