@@ -76,7 +76,7 @@ def main():
     estimated_per_clip = CLIP_SECONDS * ESTIMATED_CREDITS_PER_SECOND
     for index, scene in enumerate(scenes, 1):
         if accounted_credits + estimated_per_clip > MAX_CREDITS:
-            raise RuntimeError(f\"Credit budget guard stopped before scene {index}; estimated/accounted usage would exceed {MAX_CREDITS} credits.\")
+            raise RuntimeError(f"Credit budget guard stopped before scene {index}; estimated/accounted usage would exceed {MAX_CREDITS} credits.")
         prompt = str(scene.get("pixverse_prompt") or scene.get("flow_prompt") or scene.get("visual_prompt") or "").strip()
         if not prompt:
             raise RuntimeError(f"Scene {index} has no video prompt.")
@@ -87,7 +87,10 @@ def main():
         video_id = created.get("video_id")
         if not video_id:
             raise RuntimeError(f"PixVerse returned no video_id for scene {index}.")
-        tasks.append({"scene": index, "video_id": video_id, "credits_reported": int(created.get("credits") or 0)})
+        task_credits = int(created.get("credits") or 0)
+        accounted_credits += task_credits or estimated_per_clip
+        tasks.append({"scene": index, "video_id": video_id, "credits_reported": task_credits})
+        (OUT / "pixverse-render-progress.json").write_text(json.dumps({"estimated_total_credits": estimated, "accounted_credits": accounted_credits, "max_credits": MAX_CREDITS, "tasks": tasks, "status": "rendering"}, indent=2), encoding="utf-8")
         print(f"Scene {index}/{CLIP_COUNT}: task accepted; video_id={video_id}.", flush=True)
 
         deadline, result = time.time() + 1200, None
