@@ -137,8 +137,16 @@ Requirements:
     for key in ("script","storyboard","title","description"):
         if not production.get(key):
             raise RuntimeError("Production package missing required field: " + key)
-    if len(str(production["script"]).split()) < 80:
-        raise RuntimeError("Final narration is too short; expected a complete English Shorts script.")
+    if len(str(production["script"]).split()) < 100:
+        repair_prompt = f"""The draft below is too short for a 55-second Short. Rewrite the spoken script to 110-130 natural English words, preserving the same topic and factual caution. Rebuild the storyboard with 6-10 scenes covering 0-55 seconds, matching the revised narration. Return the complete production JSON with the same required keys: selected_idea, rationale, audience, evidence_and_uncertainty, script, storyboard, title, description, hashtags, fact_check, editing_notes, estimated_duration_seconds.
+Draft: {json.dumps(production, ensure_ascii=False)}"""
+        repaired = gemini(repair_prompt, max_tokens=6000, temperature=0.3, json_mode=True)
+        try:
+            production = json.loads(repaired)
+        except json.JSONDecodeError as exc:
+            raise RuntimeError("Gemini could not repair the short narration JSON: " + str(exc)) from exc
+    if len(str(production.get("script", "")).split()) < 100:
+        raise RuntimeError("Final narration remains below 100 words after one repair attempt.")
     production["status"] = "draft_ready"
     production["approval_required"] = True
     production["publish_automatically"] = False
