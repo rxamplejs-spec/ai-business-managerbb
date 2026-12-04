@@ -40,7 +40,10 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install edge-tts
 
-      - name: Validate Python pipeline syntax\n        run: python -m py_compile ai-shorts/pipeline.py termux/render_short.py\n\n      - name: Generate the 12-agent brief and render MP4
+      - name: Validate Python pipeline syntax
+        run: python -m py_compile ai-shorts/pipeline.py termux/render_short.py
+
+      - name: Generate the 12-agent brief and render MP4
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           YOUTUBE_DATA_API_KEY: ${{ secrets.YOUTUBE_DATA_API_KEY }}
