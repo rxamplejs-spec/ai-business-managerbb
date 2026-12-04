@@ -2,7 +2,7 @@ import json, os, sys, time, subprocess
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlencode
-from urllib.request import Request, urlopen
+from urllib.request import Request, urlopen\nfrom urllib.error import HTTPError, URLError
 
 ROOT = Path(__file__).resolve().parent
 OUT = Path("output")
@@ -18,8 +18,14 @@ if not 30 <= DURATION <= 60:
 def http_json(url, data=None, headers=None, timeout=55):
     raw = None if data is None else json.dumps(data).encode()
     req = Request(url, data=raw, headers=headers or {}, method="GET" if data is None else "POST")
-    with urlopen(req, timeout=timeout) as response:
-        return json.loads(response.read().decode("utf-8"))
+    try:
+        with urlopen(req, timeout=timeout) as response:
+            return json.loads(response.read().decode("utf-8"))
+    except HTTPError as exc:
+        body = exc.read().decode("utf-8", errors="replace")[:3000]
+        raise RuntimeError(f"HTTP {exc.code} from {exc.url.split('?')[0]}: {body}") from exc
+    except URLError as exc:
+        raise RuntimeError(f"Network error calling {url.split('?')[0]}: {exc.reason}") from exc
 
 def youtube_signals():
     key = (os.environ.get("YOUTUBE_DATA_API_KEY") or "").strip()
@@ -35,12 +41,12 @@ def youtube_signals():
 def gemini(prompt, max_tokens=2400, temperature=0.6, json_mode=False):
     if not API_KEY:
         raise RuntimeError("Missing GEMINI_API_KEY GitHub Actions secret. Add it in Settings > Secrets and variables > Actions.")
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/{MODEL}:generateContent?key={API_KEY}"
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{MODEL}:generateContent"
     config = {"temperature":temperature,"maxOutputTokens":max_tokens}
     if json_mode:
         config["responseMimeType"] = "application/json"
     payload = {"contents":[{"role":"user","parts":[{"text":prompt}]}],"generationConfig":config}
-    data = http_json(url, payload, {"Content-Type":"application/json"})
+    data = http_json(url, payload, {"Content-Type":"application/json", "x-goog-api-key": API_KEY})
     text = "".join(part.get("text","") for part in data.get("candidates",[{}])[0].get("content",{}).get("parts",[])).strip()
     if not text:
         raise RuntimeError("Gemini returned an empty response.")
