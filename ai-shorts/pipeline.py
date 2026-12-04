@@ -1,4 +1,4 @@
-import json, os, re, sys, time
+import json, os, sys, time, subprocess
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlencode
@@ -8,17 +8,14 @@ ROOT = Path(__file__).resolve().parent
 OUT = Path("output")
 OUT.mkdir(exist_ok=True)
 API_KEY = (os.environ.get("GEMINI_API_KEY") or "").strip()
-MODEL = (os.environ.get("GEMINI_MODEL") or "").strip() or "gemini-2.5-flash"
-NICHE = (os.environ.get("SHORTS_NICHE") or "").strip() or "AI, future technology, science breakthroughs, and surprising explainers"
-LANG = (os.environ.get("SHORTS_LANGUAGE") or "").strip() or "English"
-try:
-    DURATION = int((os.environ.get("SHORTS_DURATION_SECONDS") or "").strip() or "55")
-except ValueError as exc:
-    raise SystemExit("SHORTS_DURATION_SECONDS must be an integer from 30 to 60.") from exc
+MODEL = (os.environ.get("GEMINI_MODEL") or "gemini-2.5-flash").strip()
+NICHE = (os.environ.get("SHORTS_NICHE") or "AI, future technology, science breakthroughs, and surprising explainers").strip()
+LANG = (os.environ.get("SHORTS_LANGUAGE") or "English").strip()
+DURATION = int(os.environ.get("SHORTS_DURATION_SECONDS") or "55")
 if not 30 <= DURATION <= 60:
     raise SystemExit("SHORTS_DURATION_SECONDS must be between 30 and 60.")
 
-def http_json(url, data=None, headers=None, timeout=45):
+def http_json(url, data=None, headers=None, timeout=55):
     raw = None if data is None else json.dumps(data).encode()
     req = Request(url, data=raw, headers=headers or {}, method="GET" if data is None else "POST")
     with urlopen(req, timeout=timeout) as response:
@@ -27,66 +24,107 @@ def http_json(url, data=None, headers=None, timeout=45):
 def youtube_signals():
     key = (os.environ.get("YOUTUBE_DATA_API_KEY") or "").strip()
     if not key:
-        return {"available": False, "note": "YOUTUBE_DATA_API_KEY not configured; trend signals are not live."}
+        return {"available": False, "note": "YOUTUBE_DATA_API_KEY not configured; no live YouTube trend sampling."}
     params = urlencode({"part":"snippet", "q":NICHE, "type":"video", "order":"date", "maxResults":12, "key":key})
     try:
         data = http_json("https://www.googleapis.com/youtube/v3/search?" + params)
-        return {"available": True, "items":[{"title":x["snippet"]["title"],"description":x["snippet"].get("description","")[:300],"channel":x["snippet"]["channelTitle"],"publishedAt":x["snippet"]["publishedAt"]} for x in data.get("items",[])]}
-    except Exception as e:
-        return {"available": False, "error": str(e)}
+        return {"available": True, "items":[{"title":x["snippet"]["title"],"channel":x["snippet"]["channelTitle"],"publishedAt":x["snippet"]["publishedAt"],"description":x["snippet"].get("description","")[:250]} for x in data.get("items",[])]}
+    except Exception as exc:
+        return {"available": False, "error": str(exc)}
 
-def gemini(prompt, max_tokens=3500, temperature=0.65):
+def gemini(prompt, max_tokens=2400, temperature=0.6, json_mode=False):
     if not API_KEY:
         raise RuntimeError("Missing GEMINI_API_KEY GitHub Actions secret. Add it in Settings > Secrets and variables > Actions.")
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{MODEL}:generateContent?key={API_KEY}"
-    payload = {"contents":[{"role":"user","parts":[{"text":prompt}]}],"generationConfig":{"temperature":temperature,"maxOutputTokens":max_tokens}}
+    config = {"temperature":temperature,"maxOutputTokens":max_tokens}
+    if json_mode:
+        config["responseMimeType"] = "application/json"
+    payload = {"contents":[{"role":"user","parts":[{"text":prompt}]}],"generationConfig":config}
     data = http_json(url, payload, {"Content-Type":"application/json"})
-    text = "".join(p.get("text","") for p in data.get("candidates",[{}])[0].get("content",{}).get("parts",[]))
-    if not text.strip():
+    text = "".join(part.get("text","") for part in data.get("candidates",[{}])[0].get("content",{}).get("parts",[])).strip()
+    if not text:
         raise RuntimeError("Gemini returned an empty response.")
-    return text.strip()
+    return text
+
+def notify_telegram(message):
+    token = (os.environ.get("TELEGRAM_BOT_TOKEN") or "").strip()
+    chat_id = (os.environ.get("TELEGRAM_CHAT_ID") or "").strip()
+    if not token or not chat_id:
+        print("Telegram not configured; skipping notification.")
+        return
+    try:
+        http_json(f"https://api.telegram.org/bot{token}/sendMessage", {"chat_id":chat_id,"text":message}, {"Content-Type":"application/json"})
+    except Exception as exc:
+        print("Telegram notification failed: " + str(exc))
 
 def main():
     if not API_KEY:
         raise RuntimeError("Missing GEMINI_API_KEY GitHub Actions secret. Add it in Settings > Secrets and variables > Actions.")
     agents = json.loads((ROOT/"agents.json").read_text(encoding="utf-8"))["agents"]
     signals = youtube_signals()
-    context = {"channel_niche":NICHE,"language":LANG,"target_duration_seconds":DURATION,"format":"YouTube Shorts 9:16", "business_objective":"sustainable views, audience retention, advertiser suitability, and monetization readiness", "target_audience":"English-speaking global viewers; prioritize US, UK, Canada, and Australia only as a packaging hypothesis, not an assumed analytics fact","youtube_signals":signals,"rules":["Be original; do not copy competitor scripts.","Do not invent analytics, sources, facts or trend metrics.","Mark unsupported factual claims for human review.","This is a draft. Do not upload or publish.","Optimize for sustainable views and monetization readiness, but never promise virality, revenue, or RPM.","Avoid reused-content patterns, low-effort slideshows, copied scripts, unlicensed clips, and mass-produced repetitive formats.","Prefer original explainers with clear viewer value, strong retention, advertiser-friendly framing, and repeatable series potential."]}
-    outputs = []
-    for i, agent in enumerate(agents, 1):
-        prior = "\n\n".join(f"{x['role']}:\n{x['output']}" for x in outputs[-5:])
-        prompt = f"""You are {agent['role']}, specialist {i} of 12 in a professional YouTube Shorts studio.
+    context = {"channel":"FutureDecoded","channel_url":"https://youtube.com/@futuredecoded-q7u","niche":NICHE,"language":LANG,"target_seconds":DURATION,"format":"9:16 YouTube Short","public_youtube_signals":signals,"rules":["Original scripts only; no copying.","Never invent analytics, sources, factual claims or trend metrics.","Mark claims requiring verification.","Advertiser-friendly and useful content; no misleading clickbait.","This is a draft; never upload or publish."]}
+    reports = []
+    for index, agent in enumerate(agents, 1):
+        prompt = f"""You are {agent['role']}, specialist {index} of 12 for FutureDecoded.
 Mission: {agent['goal']}
-Project brief: {json.dumps(context, ensure_ascii=False)}
-Previous specialist outputs (if any):\n{prior or 'None'}
-Produce all viewer-facing content in {LANG}; write concise, actionable production notes in English. For the script/storyboard, target {DURATION} seconds. Separate verified facts from assumptions. This is draft-only; never claim to have generated media or published a video."""
+Project context: {json.dumps(context, ensure_ascii=False)}
+Produce concise expert recommendations for one original {DURATION}-second English YouTube Short. Clearly separate evidence from assumptions. Do not claim access to private YouTube Analytics or secret algorithm knowledge."""
         result = gemini(prompt)
-        outputs.append({"agent":agent["name"],"role":agent["role"],"output":result})
-        print(f"[{i}/12] {agent['role']} complete", flush=True)
+        reports.append({"agent":agent["name"],"role":agent["role"],"output":result[:7000]})
+        print(f"[{index}/12] {agent['role']} complete", flush=True)
         time.sleep(1)
-    stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S-UTC")
-    package = {"created_at":datetime.now(timezone.utc).isoformat(),"niche":NICHE,"duration_seconds":DURATION,"signals":signals,"status":"draft_only","agents":outputs}
-    (OUT/f"shorts-{stamp}.json").write_text(json.dumps(package,ensure_ascii=False,indent=2),encoding="utf-8")
-    md = [f"# Daily Shorts Draft — {stamp}",f"**Topic:** {NICHE}",f"**Target duration:** {DURATION}s","**Status:** Draft only — not uploaded or published."]
-    for x in outputs:
-        md += ["",f"## {x['role']}",x["output"]]
-    (OUT/f"shorts-{stamp}.md").write_text("\n".join(md),encoding="utf-8")
-    notify_telegram(f"A new {DURATION}-second English Shorts draft is ready.\nNiche: {NICHE}\nStatus: draft only — not published.\nReview the output artifact in GitHub Actions.")
-    print(f"Saved output/shorts-{stamp}.json and .md")
 
-def notify_telegram(message):
-    token, chat_id = (os.environ.get("TELEGRAM_BOT_TOKEN") or "").strip(), (os.environ.get("TELEGRAM_CHAT_ID") or "").strip()
-    if not token or not chat_id:
-        print("Telegram not configured; skipping notification.")
-        return
-    url = f"https://api.telegram.org/bot{token}/sendMessage"
+    prompt = f"""Act as executive producer. Synthesize these 12 specialist reports into one complete, production-ready FutureDecoded Shorts package.
+Context: {json.dumps(context, ensure_ascii=False)}
+Reports: {json.dumps(reports, ensure_ascii=False)}
+Return valid JSON only with keys: selected_idea, rationale, audience, evidence_and_uncertainty, script, storyboard, title, description, hashtags, fact_check, editing_notes, estimated_duration_seconds.
+Requirements:
+- English spoken script: 110-140 words, accurate, compelling and natural.
+- storyboard: 6-10 objects, each with numeric start/end seconds, voiceover, visual_prompt, on_screen_caption. Cover the complete 30-60 sec duration.
+- title <= 100 chars; description <= 4500 chars; hashtags array of 3-5 strings without #.
+- fact_check array lists factual claims requiring verification; do not invent sources.
+- visual_prompt is an editorial direction only. The current low-cost renderer produces animated typography, captions and narration, not custom AI images or footage.
+- Keep monetization suitability and viewer retention in mind; do not promise views or revenue."""
+    raw = gemini(prompt, max_tokens=6000, temperature=0.4, json_mode=True)
     try:
-        http_json(url, {"chat_id":chat_id,"text":message}, {"Content-Type":"application/json"})
-    except Exception as e:
-        print(f"Telegram notification failed: {e}")
+        production = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        raise RuntimeError("Gemini executive producer returned invalid JSON: " + str(exc)) from exc
+    for key in ("script","storyboard","title","description"):
+        if not production.get(key):
+            raise RuntimeError("Production package missing required field: " + key)
+    if len(str(production["script"]).split()) < 80:
+        raise RuntimeError("Final narration is too short; expected a complete English Shorts script.")
+    production["status"] = "draft_ready"
+    production["approval_required"] = True
+    production["publish_automatically"] = False
+
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S-UTC")
+    package = {"created_at":datetime.now(timezone.utc).isoformat(),"niche":NICHE,"duration_seconds":DURATION,"signals":signals,"status":"draft_only","specialist_reports":reports,"production":production}
+    brief = OUT/f"shorts-{stamp}.json"
+    brief.write_text(json.dumps(package, ensure_ascii=False, indent=2), encoding="utf-8")
+    (OUT/"latest-production.json").write_text(json.dumps(package, ensure_ascii=False, indent=2), encoding="utf-8")
+    md = [f"# FutureDecoded Shorts Draft — {stamp}", f"**Topic:** {production.get('selected_idea', NICHE)}", f"**Target:** {DURATION} seconds", "**Status:** Draft only. Human approval required. Not uploaded or published.", "", "## Script", production["script"], "", "## Fact check"]
+    for claim in production.get("fact_check", []):
+        md.append("- " + (json.dumps(claim, ensure_ascii=False) if isinstance(claim, dict) else str(claim)))
+    md += ["", "## Storyboard"]
+    for scene in production.get("storyboard", []):
+        md.append(f"- {scene.get('start')}–{scene.get('end')}s — {scene.get('on_screen_caption','')} | {scene.get('visual_prompt','')}")
+    md += ["", "## 12 specialist reviews"]
+    for report in reports:
+        md += ["", "### " + report["role"], report["output"]]
+    (OUT/f"shorts-{stamp}.md").write_text("\n".join(md), encoding="utf-8")
+
+    print("Production brief saved. Rendering vertical MP4...", flush=True)
+    result = subprocess.run([sys.executable, "termux/render_short.py", str(brief), "--output", "output"])
+    if result.returncode:
+        raise RuntimeError("MP4 render failed; the JSON and Markdown brief remain in the artifact.")
+    notify_telegram(f"FutureDecoded: a new English Shorts MP4 draft is ready. Topic: {production.get('selected_idea', NICHE)}. Draft only; review before any upload. Download the MP4 and brief from the GitHub Actions artifact.")
+    print("MP4 and production brief generated. Nothing was uploaded or published.")
 
 if __name__ == "__main__":
-    try: main()
+    try:
+        main()
     except Exception as exc:
-        print(f"PIPELINE ERROR: {exc}", file=sys.stderr)
+        print("PIPELINE ERROR: " + str(exc), file=sys.stderr)
         sys.exit(1)
