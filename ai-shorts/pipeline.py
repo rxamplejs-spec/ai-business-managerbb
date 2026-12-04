@@ -157,6 +157,25 @@ Draft: {json.dumps(production, ensure_ascii=False)}"""
             raise RuntimeError("Gemini could not repair the short narration JSON: " + str(exc)) from exc
     if len(str(production.get("script", "")).split()) < 100:
         raise RuntimeError("Final narration remains below 100 words after one repair attempt.")
+    storyboard = production.get("storyboard")
+    if not isinstance(storyboard, list) or not 6 <= len(storyboard) <= 10:
+        raise RuntimeError("Storyboard must contain 6-10 timed scenes.")
+    try:
+        scene_starts = [float(scene.get("start", 0)) for scene in storyboard]
+        scene_ends = [float(scene.get("end", 0)) for scene in storyboard]
+    except (TypeError, ValueError, AttributeError):
+        scene_starts, scene_ends = [], []
+    if (
+        len(scene_starts) != len(storyboard)
+        or len(set(scene_starts)) < max(2, len(storyboard) // 2)
+        or max(scene_ends or [0]) - min(scene_starts or [0]) < DURATION * 0.7
+        or any(end <= start for start, end in zip(scene_starts, scene_ends))
+    ):
+        interval = DURATION / len(storyboard)
+        for index, scene in enumerate(storyboard):
+            scene["start"] = round(index * interval, 2)
+            scene["end"] = round((index + 1) * interval, 2)
+        production["storyboard"] = storyboard
     production["status"] = "draft_ready"
     production["approval_required"] = True
     production["publish_automatically"] = False
