@@ -1,4 +1,5 @@
 name: FutureDecoded Google Flow Production Pack
+# Evidence-gated prompts; Flow generation is performed in the eligible browser session.
 
 on:
   workflow_dispatch:
