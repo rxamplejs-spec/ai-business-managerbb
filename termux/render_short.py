@@ -103,7 +103,7 @@ def main():
         f"drawtext=fontfile='{font}':textfile='{title_path}':fontcolor=white:fontsize=58:"
         "x=(w-text_w)/2:y=170:box=1:boxcolor=0x0B1B30@0.65:boxborderw=26,"
         f"drawtext=fontfile='{font}':text='FUTUREDECODED':fontcolor=0x67E8F9:"
-        "fontsize=30:x=(w-text_w)/2:y=ih-150,"
+        "fontsize=30:x=(w-text_w)/2:y=main_h-150,"
         f"subtitles='{captions_path}':force_style='FontName=DejaVu Sans,FontSize=46,PrimaryColour=&H00FFFFFF,"
         "OutlineColour=&H00101828,BorderStyle=1,Outline=3,Shadow=1,Alignment=2,MarginV=250'"
     )
