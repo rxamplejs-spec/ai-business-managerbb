@@ -2,7 +2,8 @@ import json, os, sys, time, subprocess
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlencode
-from urllib.request import Request, urlopen\nfrom urllib.error import HTTPError, URLError
+from urllib.request import Request, urlopen
+from urllib.error import HTTPError, URLError
 
 ROOT = Path(__file__).resolve().parent
 OUT = Path("output")
