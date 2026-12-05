@@ -1,5 +1,5 @@
 name: FutureDecoded Shorts Content Pack
-# Manual, no-media-credit workflow. It researches and exports a Higgsfield prompt pack; it does not render or publish.
+# Manual content-pack workflow. It sends text-only briefs when WhatsApp is configured; it never sends video or publishes.
 
 on:
   workflow_dispatch:
@@ -8,7 +8,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: futuredecoded-higgsfield-prompt-pack
+  group: futuredecoded-shorts-content-pack
   cancel-in-progress: false
 
 jobs:
@@ -27,7 +27,7 @@ jobs:
       - name: Validate production script
         run: python -m py_compile ai-shorts/pipeline.py
 
-      - name: Generate evidence-gated English Short and Higgsfield prompts
+      - name: Generate evidence-gated English Shorts content pack
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           YOUTUBE_DATA_API_KEY: ${{ secrets.YOUTUBE_DATA_API_KEY }}
@@ -35,9 +35,13 @@ jobs:
           SHORTS_LANGUAGE: ${{ vars.SHORTS_LANGUAGE || 'English' }}
           SHORTS_DURATION_SECONDS: "55"
           GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-3.5-flash-lite' }}
+          WHATSAPP_CLOUD_ACCESS_TOKEN: ${{ secrets.WHATSAPP_CLOUD_ACCESS_TOKEN }}
+          WHATSAPP_PHONE_NUMBER_ID: ${{ secrets.WHATSAPP_PHONE_NUMBER_ID }}
+          WHATSAPP_TO: ${{ secrets.WHATSAPP_TO }}
+          WHATSAPP_GRAPH_API_VERSION: ${{ vars.WHATSAPP_GRAPH_API_VERSION || 'v23.0' }}
         run: python ai-shorts/pipeline.py
 
-      - name: Upload research and Higgsfield prompt pack
+      - name: Upload Shorts text content pack
         if: always()
         uses: actions/upload-artifact@v4
         with:
