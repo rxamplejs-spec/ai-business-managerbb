@@ -1,39 +1,35 @@
 # FutureDecoded — Setup and readiness
 
-## Connected and verified
+## Current workflow
 - GitHub repository: rxamplejs-spec/ai-business-managerbb.
-- Vercel project: ai-business-managerbb; latest production deployment checked as READY.
-- GitHub Actions content-pack workflow is active and scheduled for 19:00 Egypt time.
-- New daily video workflow is committed and scheduled for 19:00 Egypt time, with manual dispatch available.
-- Python syntax, n8n workflow JSON and Docker Compose configuration passed GitHub Actions validation.
-- The first video-workflow test confirmed the existing GEMINI_API_KEY secret is available.
+- Daily video workflow runs at 17:00 UTC (19:00 Egypt in winter), with manual dispatch available in GitHub Actions.
+- Gemini creates an English Cats & Dogs Short; Pexels supplies licensed stock clips; FFmpeg renders a vertical 55-second MP4; Edge TTS creates narration.
+- The finished MP4 is uploaded to the private Google Drive folder named **FutureDecoded**.
+- A Gmail notification is sent to the configured notification address with the Drive link.
+- The workflow does not send videos or messages through Telegram or WhatsApp and never publishes to YouTube.
 
-## Daily MP4 workflow
-The primary video path runs on GitHub Actions; no n8n server or paid hosting is required:
-1. Gemini generates a grounded English Cats & Dogs Short and seven scene searches.
-2. Pexels supplies licensed stock footage for each scene.
-3. FFmpeg assembles a vertical 1080x1920 MP4 with captions.
-4. Edge TTS creates English narration.
-5. Telegram sends the finished MP4 directly as a downloadable video message.
-6. The workflow never uploads or publishes to YouTube.
+Workflow: .github/workflows/daily-video-short.yml
 
-Workflow file: .github/workflows/daily-video-short.yml
-Schedule: 17:00 UTC (19:00 Egypt in winter); manual run is available under GitHub Actions.
+## GitHub Actions secrets still required
+The existing GEMINI_API_KEY is already configured. Add these secrets under repository Settings → Secrets and variables → Actions:
 
-## Remaining GitHub Actions secrets
-The first test showed these three are currently missing:
-- PEXELS_API_KEY
-- TELEGRAM_BOT_TOKEN
-- TELEGRAM_CHAT_ID
+- PEXELS_API_KEY — Pexels developer API key for licensed stock video.
+- DRIVE_CLIENT_ID — Google OAuth 2.0 client ID.
+- DRIVE_CLIENT_SECRET — Google OAuth 2.0 client secret.
+- DRIVE_REFRESH_TOKEN — OAuth refresh token authorized for Google Drive API scope (drive.file).
+- GMAIL_ADDRESS — Gmail account used to send the notification.
+- GMAIL_APP_PASSWORD — Google App Password for that Gmail account; never use the normal account password.
 
-GEMINI_API_KEY is already present. Optional Actions variables:
-- GEMINI_MODEL (default gemini-3.5-flash-lite)
-- TTS_VOICE (default en-US-JennyNeural)
+Optional:
+- DRIVE_FOLDER_ID — existing Google Drive folder ID. If omitted, the script finds or creates a folder named FutureDecoded.
+- GitHub Actions variable NOTIFY_EMAIL — destination email; defaults to rxamplejs@gmail.com.
+- GEMINI_MODEL — defaults to gemini-3.5-flash-lite.
+- TTS_VOICE — defaults to en-US-JennyNeural.
 
-Do not paste secrets into chat or source files. Add them under repository Settings → Secrets and variables → Actions.
+Google OAuth must be configured in Google Cloud with the Google Drive API enabled. The refresh token must be granted the drive.file scope. Gmail SMTP requires a Google App Password and 2-Step Verification on the sending account. Never paste credentials into chat or commit them to the repository.
 
 ## Delivery and approval
-Telegram sends the MP4 itself so it can be downloaded from the chat. The workflow creates a draft only; no automatic YouTube upload or publication is enabled. Human approval remains mandatory.
+The Drive file remains private to the Google account authorized by the refresh token unless that account's Drive sharing settings are changed. The email contains a link; open it while signed into the same Google account. The video is a review draft only. Human approval is required before any YouTube upload or publication.
 
-## Optional n8n alternative
-automation/n8n/ contains a self-hosted Docker Compose deployment and importable workflow. It is not live-deployed and is not needed for the scheduled GitHub Actions route. n8n requires a persistent Docker host.
+## Optional n8n package
+automation/n8n/ remains an optional self-hosted alternative and is not required by the GitHub Actions workflow.
