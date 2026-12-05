@@ -167,10 +167,47 @@ Set status to "draft_ready"; approval_required true; publish_automatically false
       }
       lines.push("SOURCES:", ...grounding_sources.map(s => (s.title ? s.title + " — " : "") + s.url));
       lines.push("", "STATUS: Draft only. Human review required. Nothing has been published.");
-      response.statusCode = 200;
-      response.setHeader("content-type", "text/plain; charset=utf-8");
+      // MacroDroid Webhook trigger accepts an HTTP POST body and can save it to the configured string variable.
+      const macroWebhook = process.env.FUTUREDECODED_WEBHOOK_URL;
+      let whatsappDelivery = { sent: false, reason: "FUTUREDECODED_WEBHOOK_URL is not configured." };
+      if (macroWebhook) {
+        const compact = [
+          "FUTUREDECODED — SHORTS DRAFT",
+          "IDEA: " + (p.selected_idea || ""),
+          "TITLE: " + (p.title || ""),
+          "",
+          "SCRIPT:",
+          p.script || "",
+          "",
+          "DESCRIPTION:",
+          p.description || "",
+          "",
+          "HASHTAGS: " + (Array.isArray(p.hashtags) ? p.hashtags.join(" ") : ""),
+          "",
+          "EDIT / MONTAGE:",
+          p.editing_notes || "",
+          "",
+          "SCENE PLAN:",
+          ...(p.storyboard || []).map((scene, i) => (i + 1) + ") " + (scene.start || i * 8) + "-" + (scene.end || (i + 1) * 8) + "s — " + (scene.visual_prompt || scene.on_screen_caption || "")),
+          "",
+          "STATUS: Draft only. Review required; nothing is published."
+        ].join("\\n").slice(0, 3500);
+        try {
+          const hookResponse = await fetch(macroWebhook, {
+            method: "POST",
+            headers: { "content-type": "text/plain; charset=utf-8" },
+            body: compact,
+            signal: AbortSignal.timeout(12000)
+          });
+          whatsappDelivery = { sent: hookResponse.ok, status: hookResponse.status, reason: hookResponse.ok ? "MacroDroid accepted the webhook request." : "MacroDroid webhook rejected the request." };
+        } catch (hookError) {
+          whatsappDelivery = { sent: false, reason: String(hookError?.message || hookError) };
+        }
+      }
+      response.statusCode = whatsappDelivery.sent ? 200 : 502;
+      response.setHeader("content-type", "application/json; charset=utf-8");
       response.setHeader("cache-control", "no-store");
-      return response.end(lines.join("\n").slice(0, 28000));
+      return response.end(JSON.stringify({ ok: whatsappDelivery.sent, whatsapp_delivery: whatsappDelivery, approval_required: true, publish_automatically: false }));
     }
 
     return json(response, {
