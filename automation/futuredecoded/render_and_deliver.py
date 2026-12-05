@@ -127,7 +127,7 @@ def render(obj, tmp):
         "ffmpeg", "-y", "-i", str(silent), "-i", str(voice), "-vf", vf,
         "-map", "0:v:0", "-map", "1:a:0", "-t", "55", "-c:v", "libx264",
         "-preset", "veryfast", "-crf", "23", "-c:a", "aac", "-b:a", "160k",
-        "-movflags", "+faststart", "-shortest", str(final)
+        "-af", "apad=pad_dur=55", "-movflags", "+faststart", "-t", "55", str(final)
     ], cwd=tmp, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
     return final, credits
 
