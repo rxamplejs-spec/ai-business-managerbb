@@ -22,36 +22,88 @@ def clean_html(value):
     return re.sub(r"\s+", " ", html.unescape(value)).strip()
 
 def fallback_package():
-    # Deterministic editorial fallback: keeps the production pipeline usable if Gemini
-    # credentials are absent/invalid. This is clearly labelled as a fictional scenario.
-    scenes = [
-        {"caption":"Welcome to the Cat Hotel","commons_query":"cat sitting portrait","narration_segment":"Imagine a hotel run entirely by cats. The first rule is simple: check-in happens whenever the cat feels like it."},
-        {"caption":"Room Service Is Complicated","commons_query":"kitten looking at food bowl","narration_segment":"Room service arrives on a silver tray, gets inspected for three full minutes, then gets ignored because the box is more interesting."},
-        {"caption":"The Best Room Is The Box","commons_query":"cat inside cardboard box","narration_segment":"Every guest receives a luxury suite. Every guest chooses the cardboard delivery box instead. Management calls this premium minimalism."},
-        {"caption":"Meet The Head Of Security","commons_query":"black cat looking alert","narration_segment":"Security is handled by one tiny supervisor who patrols the hallway at midnight and reports suspicious socks."},
-        {"caption":"The Spa Has One Treatment","commons_query":"fluffy cat grooming paw","narration_segment":"The spa offers one treatment: a slow, serious grooming session, followed by a nap that cannot be interrupted."},
-        {"caption":"Checkout Is Never Guaranteed","commons_query":"sleeping orange cat","narration_segment":"Checkout time is flexible. In fact, the guest may fall asleep on your suitcase and extend the stay indefinitely."},
-        {"caption":"Would You Stay Here?","commons_query":"two cats together portrait","narration_segment":"Would you book a night at the Cat Hotel? Follow FutureDecoded for more playful pet stories. And remember: the cats are definitely in charge."}
+    """Rotate original fictional pet-comedy concepts when Gemini is unavailable."""
+    ideas = [
+        {
+            "idea":"A dog tries to understand the strange rules of living with a cat",
+            "title":"POV: Your Dog Has a Cat Roommate 🐶🐱",
+            "script":"POV: you are a dog, and your new roommate is a cat. First, you offer a friendly hello. The cat looks at you like you have interrupted an important meeting. You bring a toy. The cat chooses the box it came in. You try to share the sunny spot, but apparently that seat is reserved. At dinner, you finish your bowl in seconds while the cat inspects every bite like a restaurant critic. Then, just when you give up, the cat sits beside you. Friendship unlocked… on cat time. Would your dog survive this roommate?",
+            "scenes":[
+                {"caption":"New Roommate Alert","commons_query":"dog and cat sitting together","narration_segment":"POV: you are a dog, and your new roommate is a cat."},
+                {"caption":"The Cat Is Not Impressed","commons_query":"cat looking unimpressed portrait","narration_segment":"First, you offer a friendly hello. The cat looks at you like you interrupted an important meeting."},
+                {"caption":"Toy? What Toy?","commons_query":"dog with pet toy","narration_segment":"You bring a toy. The cat chooses the box it came in."},
+                {"caption":"Seat Taken","commons_query":"cat lying in sun window","narration_segment":"You try to share the sunny spot, but apparently that seat is reserved."},
+                {"caption":"Dinner Critic Mode","commons_query":"cat near food bowl","narration_segment":"At dinner, you finish your bowl in seconds while the cat inspects every bite like a restaurant critic."},
+                {"caption":"Friendship Unlocked","commons_query":"cat and dog cuddling","narration_segment":"Then, just when you give up, the cat sits beside you. Friendship unlocked… on cat time."},
+                {"caption":"Would Your Dog Survive?","commons_query":"golden retriever with cat","narration_segment":"Would your dog survive this roommate?"}
+            ]
+        },
+        {
+            "idea":"A cat acts like the boss of a household",
+            "title":"My Cat Thinks It Pays The Rent 😹",
+            "script":"I thought I adopted a cat. Turns out, I hired a tiny manager. The morning meeting starts with a loud meow at the bedroom door. The manager inspects the breakfast service, rejects the schedule, and sits directly on the laptop. A routine desk check follows: every pen must be pushed onto the floor. Then comes the daily performance review, delivered through one very judgmental stare. At the end of the day, the manager takes a four-hour nap in the best chair. Salary? Unlimited treats. Employee of the month? Somehow, still the cat.",
+            "scenes":[
+                {"caption":"Meet The Manager","commons_query":"cat sitting on chair portrait","narration_segment":"I thought I adopted a cat. Turns out, I hired a tiny manager."},
+                {"caption":"Morning Meeting","commons_query":"cat meowing indoors","narration_segment":"The morning meeting starts with a loud meow at the bedroom door."},
+                {"caption":"Breakfast Inspection","commons_query":"cat looking at food bowl","narration_segment":"The manager inspects the breakfast service, rejects the schedule, and sits directly on the laptop."},
+                {"caption":"Desk Check","commons_query":"cat sitting on laptop keyboard","narration_segment":"A routine desk check follows: every pen must be pushed onto the floor."},
+                {"caption":"Performance Review","commons_query":"serious cat face close up","narration_segment":"Then comes the daily performance review, delivered through one very judgmental stare."},
+                {"caption":"Hard Work Is Exhausting","commons_query":"sleeping cat on chair","narration_segment":"At the end of the day, the manager takes a four-hour nap in the best chair."},
+                {"caption":"Employee Of The Month","commons_query":"happy fluffy cat portrait","narration_segment":"Salary? Unlimited treats. Employee of the month? Somehow, still the cat."}
+            ]
+        },
+        {
+            "idea":"A puppy discovers the mirror and meets its new best friend",
+            "title":"This Puppy Just Met Its Twin 😂🐶",
+            "script":"This puppy has just discovered something unbelievable: another puppy lives inside the mirror. First comes the cautious stare. Then one tiny step forward. The puppy tilts its head, and the mirror puppy copies it perfectly. Suspicious. A little paw reaches out for a greeting, but the mysterious twin never comes closer. The puppy backs up, checks the room, then returns for one more investigation. Finally, it sits down beside its reflection like they have known each other forever. The funniest part? Every move is still being copied. Would you tell this puppy the secret?",
+            "scenes":[
+                {"caption":"Who Is That?","commons_query":"puppy looking at mirror","narration_segment":"This puppy has just discovered something unbelievable: another puppy lives inside the mirror."},
+                {"caption":"The Stare Down","commons_query":"curious puppy face","narration_segment":"First comes the cautious stare. Then one tiny step forward."},
+                {"caption":"Copycat!","commons_query":"puppy tilting head","narration_segment":"The puppy tilts its head, and the mirror puppy copies it perfectly. Suspicious."},
+                {"caption":"A Friendly Paw","commons_query":"puppy paw close up","narration_segment":"A little paw reaches out for a greeting, but the mysterious twin never comes closer."},
+                {"caption":"Investigating Again","commons_query":"small puppy standing indoors","narration_segment":"The puppy backs up, checks the room, then returns for one more investigation."},
+                {"caption":"Best Friends Already","commons_query":"puppy sitting portrait","narration_segment":"Finally, it sits down beside its reflection like they have known each other forever."},
+                {"caption":"Tell The Puppy?","commons_query":"adorable puppy looking at camera","narration_segment":"The funniest part? Every move is still being copied. Would you tell this puppy the secret?"}
+            ]
+        },
+        {
+            "idea":"A dog's dramatic reaction to bath time",
+            "title":"The Most Dramatic Bath Time Ever 🛁🐕",
+            "script":"Bath time has been announced, and this dog is already preparing its closing argument. First, it hears the water running and freezes. Then comes the slow walk in the opposite direction. The towel appears, and suddenly the dog remembers an urgent appointment under the table. One gentle bath later, the transformation is complete: wet ears, serious expression, maximum drama. But the moment the towel comes out, the dog becomes a professional sprinter and celebrates with the legendary post-bath zoomies. The verdict? Bath time was terrible. Being clean is apparently worth it.",
+            "scenes":[
+                {"caption":"Bath Time? No Thanks","commons_query":"dog looking worried bathroom","narration_segment":"Bath time has been announced, and this dog is already preparing its closing argument."},
+                {"caption":"Water Detected","commons_query":"dog looking at bathtub","narration_segment":"First, it hears the water running and freezes."},
+                {"caption":"Strategic Retreat","commons_query":"dog hiding under table","narration_segment":"Then comes the slow walk in the opposite direction. The towel appears, and suddenly the dog remembers an urgent appointment under the table."},
+                {"caption":"The Big Transformation","commons_query":"wet dog after bath","narration_segment":"One gentle bath later, the transformation is complete: wet ears, serious expression, maximum drama."},
+                {"caption":"Towel Incoming","commons_query":"dog wrapped in towel","narration_segment":"But the moment the towel comes out, the dog becomes a professional sprinter."},
+                {"caption":"Zoomies Activated","commons_query":"happy dog running indoors","narration_segment":"It celebrates with the legendary post-bath zoomies."},
+                {"caption":"The Final Verdict","commons_query":"clean fluffy dog portrait","narration_segment":"The verdict? Bath time was terrible. Being clean is apparently worth it."}
+            ]
+        }
     ]
-    script = "Imagine a hotel run by cats. Check-in happens only when the cat says so. Room service arrives on a silver tray, gets inspected, then ignored because the cardboard box is better. Every guest gets a luxury suite, but every guest chooses the box. Management calls it minimalist design. Security is one tiny supervisor who patrols at midnight and reports suspicious socks. The spa offers one treatment: a serious grooming session followed by an uninterrupted nap. Checkout is flexible. A guest might fall asleep on your suitcase and stay forever. Would you book a night at the Cat Hotel? Follow FutureDecoded for more playful pet stories. The cats are definitely in charge."
-    return {
-        "idea":"A playful fictional tour of a hotel run by cats",
-        "title":"I Checked Into a Hotel Run by CATS 🐱",
-        "description":"A playful, fictional AI-assisted pet comedy Short. The cat photos are illustrative and do not depict a real hotel or narrated events. #Cats #FunnyCats #CatShorts #Pets #FutureDecoded",
-        "script":script,
-        "hashtags":["#Cats","#FunnyCats","#CatShorts","#Pets","#FutureDecoded"],
-        "scenes":scenes,
+    try:
+        run_number = int(os.getenv("GITHUB_RUN_NUMBER", "1"))
+    except ValueError:
+        run_number = 1
+    chosen = ideas[(max(run_number, 1) - 1) % len(ideas)]
+    chosen.update({
+        "description":"A fictional, AI-assisted pet comedy Short. This is a playful imagined scenario, not a claim about a real event. Pet photos are illustrative. #Cats #Dogs #FunnyPets #PetShorts #FutureDecoded",
+        "hashtags":["#Cats","#Dogs","#FunnyPets","#PetShorts","#FutureDecoded"],
         "fact_check":[],
-        "grounding_sources":[]
-    }
+        "grounding_sources":[],
+        "generation_mode":"rotating_fictional_fallback",
+        "rotation_index":(max(run_number, 1) - 1) % len(ideas)
+    })
+    print(f"Using rotating fallback concept {chosen['rotation_index'] + 1}/{len(ideas)} (run {run_number}).", flush=True)
+    return chosen
 
 def make_package():
     if not GEMINI_KEY:
         print("Gemini key is not configured; using clearly labelled fictional fallback.",flush=True)
         return fallback_package()
-    prompt = """Create one original advertiser-friendly English YouTube Short about cats, dogs, or their interaction. Target 55 seconds and 105-130 spoken words. Use Google Search grounding for factual pet behavior/care claims; prefer veterinary schools and animal-welfare organizations. Avoid unsupported claims, medical advice, unsafe challenges, distress, fighting, dangerous handling, and breed stereotypes. If fictional comedy, clearly label it AI-generated fiction in the description. Never claim the images show the exact narrated event.
+    prompt = """Create one original advertiser-friendly English YouTube Short about cats, dogs, or their interaction. Target 55 seconds and 105-130 spoken words. The first spoken line must hook viewers immediately. Build a visual or comedic pattern interrupt every 2-3 seconds, escalate the situation, deliver a clear payoff, and end with a question or visual loop that encourages replay. Use Google Search grounding for factual pet behavior/care claims; prefer veterinary schools and animal-welfare organizations. Avoid unsupported claims, medical advice, unsafe challenges, distress, fighting, dangerous handling, and breed stereotypes. If fictional comedy, clearly label it AI-generated fiction in the description. Never claim the images show the exact narrated event.
 Return JSON only with: idea, title, description, script, hashtags, scenes, fact_check.
-scenes: exactly 7 objects with caption (max 8 words), commons_query (simple searchable phrase for a relevant cat/dog photo), narration_segment. Make queries distinct and suitable for real photographs. fact_check: array of {claim, source_url, note}; use only URLs returned by Google Search grounding; empty array if no factual claims. Keep the script coherent, engaging, and natural."""
+scenes: exactly 7 objects with caption (max 5 words), commons_query (simple searchable phrase for a relevant cat/dog photo), narration_segment. Each scene should have a distinct visual beat; use close-ups, reactions, movement, and changing camera distance to keep the edit lively. Make queries distinct and suitable for real photographs. fact_check: array of {claim, source_url, note}; use only URLs returned by Google Search grounding; empty array if no factual claims. Keep the script coherent, engaging, and natural."""
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{MODEL}:generateContent"
     payload = {"contents": [{"role": "user", "parts": [{"text": prompt}]}],
                "generationConfig": {"temperature": 0.65, "maxOutputTokens": 4500, "responseMimeType": "application/json"},
