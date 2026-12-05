@@ -151,7 +151,7 @@ def send_video(path, title):
         path = smaller
     if path.stat().st_size > 48 * 1024 * 1024:
         raise RuntimeError("Rendered MP4 exceeds Telegram's safe upload size. Reduce video complexity or resolution.")
-    caption = (title[:850] + "\\n\\n55-second FutureDecoded draft — download to review. Not published.")[:1024]
+    caption = (title[:850] + "\n\n55-second FutureDecoded draft — download to review. Not published.")[:1024]
     with open(path, "rb") as media:
         r = S.post(
             f"https://api.telegram.org/bot{TG_TOKEN}/sendVideo",
@@ -172,18 +172,15 @@ def main():
     stamp = time.strftime("%Y%m%d-%H%M%S", time.gmtime())
     with tempfile.TemporaryDirectory(prefix="futuredecoded-") as folder:
         video, credits = render(obj, Path(folder))
-        link = drive_upload(video, f"FutureDecoded-{stamp}.mp4")
+        delivery = send_video(video, str(obj.get("title", "FutureDecoded Pet Short")))
         record = {
             "created_utc": stamp, "idea": obj.get("idea", ""), "title": obj.get("title", ""),
-            "drive_link": link, "video_sources": credits, "fact_check": obj.get("fact_check", []),
+            "telegram_delivery": delivery, "video_sources": credits, "fact_check": obj.get("fact_check", []),
             "grounding_sources": obj.get("grounding_sources", []),
             "approval_required": True, "published": False
         }
         (OUT / f"delivery-{stamp}.json").write_text(json.dumps(record, indent=2), encoding="utf-8")
-        notify("🐾 FutureDecoded: your 55-second Cats & Dogs Short is ready for review!\n\n"
-               f"Title: {record['title']}\nDownload / preview: {link}\n\n"
-               "Draft only: nothing has been uploaded to YouTube or published.")
-    print("SUCCESS: MP4 rendered, uploaded to Drive, and Telegram notification accepted.", flush=True)
+    print("SUCCESS: MP4 rendered and delivered to Telegram for download. Nothing was published.", flush=True)
 
 if __name__ == "__main__":
     try:
