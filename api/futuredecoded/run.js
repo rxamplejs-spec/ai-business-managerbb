@@ -133,6 +133,46 @@ Set status to "draft_ready"; approval_required true; publish_automatically false
       return json(response, { error: "Evidence gate blocked production: every factual claim needs a matching Google Search source URL and verified status.", grounding_sources }, 422);
     }
 
+    if (request.query?.format === "whatsapp" || new URL(request.url, "https://localhost").searchParams.get("format") === "whatsapp") {
+      const p = production;
+      const lines = [
+        "FUTUREDECODED — SHORTS DRAFT",
+        "",
+        "IDEA: " + (p.selected_idea || ""),
+        "TITLE: " + (p.title || ""),
+        "",
+        "SCRIPT:",
+        p.script || "",
+        "",
+        "DESCRIPTION:",
+        p.description || "",
+        "",
+        "HASHTAGS:",
+        Array.isArray(p.hashtags) ? p.hashtags.join(" ") : "",
+        "",
+        "EDIT / MONTAGE PLAN:",
+        p.editing_notes || "",
+        "",
+        "SCENES:"
+      ];
+      for (const [i, scene] of (p.storyboard || []).entries()) {
+        lines.push(
+          (i + 1) + ". " + (scene.start || (i * 8)) + "-" + (scene.end || ((i + 1) * 8)) + "s",
+          "VO: " + (scene.voiceover || ""),
+          "VISUAL: " + (scene.visual_prompt || ""),
+          "CAPTION: " + (scene.on_screen_caption || ""),
+          "GENERATION PROMPT: " + (scene.higgsfield_prompt || ""),
+          ""
+        );
+      }
+      lines.push("SOURCES:", ...grounding_sources.map(s => (s.title ? s.title + " — " : "") + s.url));
+      lines.push("", "STATUS: Draft only. Human review required. Nothing has been published.");
+      response.statusCode = 200;
+      response.setHeader("content-type", "text/plain; charset=utf-8");
+      response.setHeader("cache-control", "no-store");
+      return response.end(lines.join("\n").slice(0, 28000));
+    }
+
     return json(response, {
       ok: true,
       channel: CHANNEL_URL,
