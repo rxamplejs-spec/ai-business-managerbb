@@ -21,10 +21,7 @@ S.headers.update({"User-Agent": "FutureDecoded-Pipeline/1.0"})
 def need_config():
     required = {
         "GEMINI_API_KEY": GEMINI_KEY, "PEXELS_API_KEY": PEXELS_KEY,
-        "TELEGRAM_BOT_TOKEN": TG_TOKEN, "TELEGRAM_CHAT_ID": TG_CHAT,
-        "GOOGLE_DRIVE_CLIENT_ID": os.getenv("GOOGLE_DRIVE_CLIENT_ID", "").strip(),
-        "GOOGLE_DRIVE_CLIENT_SECRET": os.getenv("GOOGLE_DRIVE_CLIENT_SECRET", "").strip(),
-        "GOOGLE_DRIVE_REFRESH_TOKEN": os.getenv("GOOGLE_DRIVE_REFRESH_TOKEN", "").strip()
+        "TELEGRAM_BOT_TOKEN": TG_TOKEN, "TELEGRAM_CHAT_ID": TG_CHAT
     }
     missing = [k for k, v in required.items() if not v]
     if missing:
@@ -142,43 +139,31 @@ def render(obj, tmp):
     ], cwd=tmp, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
     return final, credits
 
-def drive_token():
-    r = S.post("https://oauth2.googleapis.com/token", data={
-        "client_id": os.environ["GOOGLE_DRIVE_CLIENT_ID"],
-        "client_secret": os.environ["GOOGLE_DRIVE_CLIENT_SECRET"],
-        "refresh_token": os.environ["GOOGLE_DRIVE_REFRESH_TOKEN"],
-        "grant_type": "refresh_token"
-    }, timeout=45)
-    r.raise_for_status()
-    return r.json()["access_token"]
-
-def drive_upload(path, name):
-    token = drive_token()
-    meta = {"name": name, "mimeType": "video/mp4"}
-    folder = os.getenv("GOOGLE_DRIVE_FOLDER_ID", "").strip()
-    if folder:
-        meta["parents"] = [folder]
-    headers = {"Authorization": f"Bearer {token}"}
+def send_video(path, title):
+    # Telegram Bot API accepts video uploads up to 50 MB; keep a safety margin.
+    if path.stat().st_size > 48 * 1024 * 1024:
+        smaller = path.with_name("FutureDecoded-review-720p.mp4")
+        subprocess.run([
+            "ffmpeg", "-y", "-i", str(path), "-vf", "scale=720:1280",
+            "-c:v", "libx264", "-preset", "veryfast", "-crf", "28",
+            "-c:a", "aac", "-b:a", "96k", "-t", "55", "-movflags", "+faststart", str(smaller)
+        ], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+        path = smaller
+    if path.stat().st_size > 48 * 1024 * 1024:
+        raise RuntimeError("Rendered MP4 exceeds Telegram's safe upload size. Reduce video complexity or resolution.")
+    caption = (title[:850] + "\\n\\n55-second FutureDecoded draft — download to review. Not published.")[:1024]
     with open(path, "rb") as media:
-        r = S.post("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,webViewLink",
-                   headers=headers, files={
-                       "metadata": (None, json.dumps(meta), "application/json; charset=UTF-8"),
-                       "file": (path.name, media, "video/mp4")
-                   }, timeout=300)
+        r = S.post(
+            f"https://api.telegram.org/bot{TG_TOKEN}/sendVideo",
+            data={"chat_id": TG_CHAT, "caption": caption, "supports_streaming": "true"},
+            files={"video": (path.name, media, "video/mp4")},
+            timeout=300
+        )
     r.raise_for_status()
-    item = r.json()
-    p = S.post(f"https://www.googleapis.com/drive/v3/files/{item['id']}/permissions",
-               headers={**headers, "Content-Type": "application/json"},
-               json={"type": "anyone", "role": "reader"}, params={"fields": "id"}, timeout=45)
-    p.raise_for_status()
-    return item.get("webViewLink") or f"https://drive.google.com/file/d/{item['id']}/view"
-
-def notify(text):
-    r = S.post(f"https://api.telegram.org/bot{TG_TOKEN}/sendMessage",
-               json={"chat_id": TG_CHAT, "text": text, "disable_web_page_preview": False}, timeout=45)
-    r.raise_for_status()
-    if not r.json().get("ok"):
-        raise RuntimeError("Telegram did not confirm the message.")
+    result = r.json()
+    if not result.get("ok"):
+        raise RuntimeError("Telegram did not confirm video delivery: " + str(result.get("description", "unknown error")))
+    return {"message_id": result.get("result", {}).get("message_id"), "bytes": path.stat().st_size, "file": path.name}
 
 def main():
     need_config()
