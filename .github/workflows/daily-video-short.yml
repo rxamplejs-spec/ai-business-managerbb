@@ -1,6 +1,11 @@
 name: FutureDecoded Daily Video Short
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'automation/futuredecoded/**'
+      - '.github/workflows/daily-video-short.yml'
   schedule:
     - cron: "0 17 * * *"
   workflow_dispatch:
