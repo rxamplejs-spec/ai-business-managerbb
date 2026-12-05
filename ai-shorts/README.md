@@ -1,6 +1,6 @@
-# FutureDecoded AI Shorts Studio
+# FutureDecoded Shorts Content Pack
 
-The workflow creates one English YouTube Short production pack per manual run. It optimizes for evidence quality, audience retention, originality, advertiser suitability, and repeatability. Views and revenue are not guaranteed.
+The workflow creates one English YouTube Shorts content pack per manual run.
 
 ## 12 specialist passes
 1. Trend Scout
@@ -18,27 +18,23 @@ The workflow creates one English YouTube Short production pack per manual run. I
 
 These are coordinated specialist passes using one Gemini model, not twelve independent paid agents.
 
-## What the workflow produces
-- Research-backed English narration of approximately 110–140 words.
-- Exactly 7 timed scenes, each 8 seconds.
-- Higgsfield Seedance 2.5 prompts for vertical 9:16 clips.
-- Continuity guidance, captions, title, description, hashtags, and fact-check sources.
-- A final edit target of approximately 55 seconds.
-- JSON and Markdown artifacts retained for 14 days.
+## Output
+- English narration script for an approximately 55-second Short.
+- Timed scene-by-scene visual and editing guide.
+- On-screen captions and editing notes.
+- Title, description and 3–5 hashtags.
+- Fact-check sources and 12 specialist reviews.
+- Markdown and JSON artifacts retained for 14 days.
 
-## What it does not do
-- It does not generate video files or spend Higgsfield credits.
-- It does not upload or publish to YouTube.
-- It does not read private YouTube Analytics through the Vercel API unless OAuth is separately configured.
+## WhatsApp
+If WhatsApp Cloud API secrets are configured, the workflow sends the content pack as text only. It never attaches or sends video or other media. Without those secrets, the pack is available in the GitHub Actions artifact.
+
+Required secrets: `WHATSAPP_CLOUD_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_TO`.
 
 ## Run
-GitHub → Actions → **FutureDecoded Higgsfield Prompt Pack** → Run workflow. Download the artifact and generate the clips in Higgsfield after checking cost.
+GitHub → Actions → **FutureDecoded Shorts Content Pack** → Run workflow.
 
-## Required GitHub Actions secret
-- `GEMINI_API_KEY`
-
-Optional:
-- `YOUTUBE_DATA_API_KEY` for public YouTube search/channel signals.
-
-## Publishing
-The YouTube account is connected through Windsor.ai, but its upload action requires a public video URL (maximum 100 MB). GitHub Actions artifacts and Higgsfield media-library IDs are not directly accepted. A secure temporary media handoff and explicit owner approval are required before uploading.
+## It does not
+- Generate a video file or spend Higgsfield credits.
+- Upload or publish to YouTube.
+- Access private YouTube Analytics unless OAuth is configured.
