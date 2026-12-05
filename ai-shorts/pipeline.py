@@ -181,7 +181,7 @@ Return valid JSON only with keys: selected_idea, rationale, audience, evidence_a
 Requirements:
 - English spoken script: 110-140 words, accurate, compelling and natural.
 - storyboard: exactly 7 scenes, each exactly 8 seconds (0-8, 8-16, ... 48-56), with numeric start/end, voiceover, visual_prompt, higgsfield_prompt, and on_screen_caption. The generated Higgsfield clips total 56 seconds; final editor trims to 55 seconds.
-- title <= 100 chars; description <= 4500 chars; hashtags array of 3-5 strings without #.
+- title <= 100 chars; description <= 4500 chars; hashtags array of 3-5 strings without #.\n- editing_notes must be an actionable editor checklist covering pacing, cuts/transitions, B-roll/visual timing, captions, sound effects, background music guidance, color and final trim. Avoid paid apps and copyrighted music.
 - Use the enabled Google Search grounding tool to research the selected topic before writing. Prefer official institutions, peer-reviewed research, reputable museums and established publishers.
 - fact_check must be an array of objects with claim, source_url, verification_status, and note. Every source_url must be copied exactly from a Google Search grounding source returned for this response. Never invent a URL or mark a claim verified without supporting search evidence.
 - Every factual claim in the narration must be covered by at least one fact_check record and a matching grounded source. If evidence is weak or conflicting, omit the claim or label it uncertain; do not present it as fact.
@@ -282,7 +282,7 @@ Draft: {json.dumps(production, ensure_ascii=False)}"""
                    "on_screen_caption": scene.get("on_screen_caption", ""),
                    "prompt": scene["higgsfield_prompt"]} for i, scene in enumerate(storyboard)]
     }
-    package = {"created_at":datetime.now(timezone.utc).isoformat(),"niche":NICHE,"duration_seconds":DURATION,"signals":signals,"status":"higgsfield_prompt_pack_ready","specialist_reports":reports,"production":production,"higgsfield_pack":higgsfield_pack,"grounding_sources":grounded_sources}
+    package = {"created_at":datetime.now(timezone.utc).isoformat(),"niche":NICHE,"duration_seconds":DURATION,"signals":signals,"status":"shorts_content_pack_ready","specialist_reports":reports,"production":production,"higgsfield_pack":higgsfield_pack,"grounding_sources":grounded_sources}
     brief = OUT/f"shorts-{stamp}.json"
     brief.write_text(json.dumps(package, ensure_ascii=False, indent=2), encoding="utf-8")
     (OUT/"latest-production.json").write_text(json.dumps(package, ensure_ascii=False, indent=2), encoding="utf-8")
