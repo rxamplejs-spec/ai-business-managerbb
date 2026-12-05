@@ -1,6 +1,6 @@
-# FutureDecoded — Shorts Content Packs
+# FutureDecoded — Cats & Dogs Shorts Content Packs
 
-A manual-first workflow for English YouTube Shorts.
+A manual-first workflow for English YouTube Shorts focused exclusively on cats and dogs. Legacy history/AI topics are retired.
 
 ## What it creates
 - Research-backed English narration script (about 55 seconds).
