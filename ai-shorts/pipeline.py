@@ -10,7 +10,7 @@ OUT = Path("output")
 OUT.mkdir(exist_ok=True)
 API_KEY = (os.environ.get("GEMINI_API_KEY") or "").strip()
 MODEL = (os.environ.get("GEMINI_MODEL") or "gemini-3.5-flash-lite").strip()
-NICHE = (os.environ.get("SHORTS_NICHE") or "AI-selected high-potential English Shorts formats across animated storytelling, historical mysteries, science, technology and AI explainers").strip()
+NICHE = (os.environ.get("SHORTS_NICHE") or "Cats and dogs: funny pet moments, playful cat-dog interactions, cute everyday behavior, safe enrichment challenges, and verified animal behavior").strip()
 LANG = (os.environ.get("SHORTS_LANGUAGE") or "English").strip()
 DURATION = int(os.environ.get("SHORTS_DURATION_SECONDS") or "55")
 if not 30 <= DURATION <= 60:
@@ -126,13 +126,13 @@ def main():
         raise RuntimeError("Missing GEMINI_API_KEY GitHub Actions secret. Add it in Settings > Secrets and variables > Actions.")
     agents = json.loads((ROOT/"agents.json").read_text(encoding="utf-8"))["agents"]
     signals = youtube_signals()
-    channel_learnings = "Verified channel snapshot 2026-12-04: 10,106 lifetime views, 12 subscribers, 22 published videos. Last-30-day connected Analytics sample: 6 views across 5 video-day rows, too small to infer a stable trend. Strongest lifetime-view formats in the connected channel snapshot: haunted-house mystery (1,728), Death Island / forbidden place (1,633), Great Pyramid POV history (1,151), Memories on Rice Paper (1,119), and Saydnaya POV (1,061). Treat these as historical format signals, not current trend metrics."
-    context = {"channel":"FutureDecoded","channel_url":"https://youtube.com/@futuredecoded-q7u","niche":NICHE,"language":LANG,"target_seconds":DURATION,"format":"9:16 YouTube Short","public_youtube_signals":signals,"channel_historical_learnings":channel_learnings,"rules":["Original scripts only; no copying.","Never invent analytics, sources, factual claims or trend metrics.","Mark claims requiring verification.","Advertiser-friendly and useful content; no misleading clickbait.","This is a draft; never upload or publish."]}
+    channel_learnings = "The channel is changing niche. Do not use previous history/AI-topic performance as a guide for pet content. Establish a fresh baseline for cats-and-dogs Shorts after the first 10 uploads; do not infer demand from the old niche."
+    context = {"channel":"FutureDecoded","channel_url":"https://youtube.com/@futuredecoded-q7u","niche":NICHE,"language":LANG,"target_seconds":DURATION,"format":"9:16 YouTube Short","public_youtube_signals":signals,"channel_historical_learnings":channel_learnings,"rules":["The channel niche is strictly cats and dogs. Every selected idea, script, storyboard, title, description and visual prompt must be about cats, dogs, or their interaction.","Prioritize funny pet moments, playful cat-dog dynamics, cute everyday behavior, safe enrichment challenges, and verified animal-behavior facts.","Create original scenarios and scripts; never copy creators or reuse unlicensed clips.","Never fabricate rescue stories, animal suffering, danger, medical advice, analytics, sources, factual claims or trend metrics.","Clearly label AI-generated or fictional scenes; never present generated scenes as real footage.","Never frighten, force, injure, feed unsafe foods to, or endanger animals for content.","Avoid veterinary diagnosis/treatment and unsupported animal-behavior generalizations.","Advertiser-friendly, humane and viewer-first; no deceptive clickbait.","This is a draft; never upload or publish."]}
     agent_specs = json.dumps(agents, ensure_ascii=False)
-    panel_prompt = f"""You are the coordinated 12-specialist production panel for FutureDecoded.
+    panel_prompt = f"""You are the coordinated 12-specialist production panel for FutureDecoded, a cats-and-dogs YouTube Shorts channel. Every specialist must work only on cats, dogs, or cat-dog interactions. Retire history, AI, science-explainer and technology topics.
 Each specialist must contribute independently according to their role and goal. Do not invent data or claim access to private analytics.
 Project context: {json.dumps(context, ensure_ascii=False)}
-Research limitation: this workflow has no general web-search access. Do not treat model memory as live verification. Do not invent source names, URLs, archaeological consensus, dates, exact counts, population estimates, or numerical measurements. Omit unsupported precise claims from the script and flag unresolved claims for manual fact-checking.
+Research limitation: do not treat model memory as live verification. Do not invent source names, URLs, animal-behavior claims, dates, breed stereotypes, medical advice, or numerical measurements. Omit unsupported claims from the script and flag unresolved claims for manual fact-checking.
 Specialist specifications: {agent_specs}
 Return valid JSON only in this exact shape:
 {{"reports":[{{"agent":"exact agent name","role":"exact role","output":"concise evidence-aware recommendations"}}]}}
@@ -174,7 +174,7 @@ Include exactly one report for every supplied specialist, preserve each exact ag
     for index, report in enumerate(reports, 1):
         print(f"[{index}/12] {report['role']} complete", flush=True)
 
-    prompt = f"""Act as executive producer. Synthesize these 12 specialist reports into one complete, production-ready FutureDecoded Shorts package.
+    prompt = f"""Act as executive producer for a cats-and-dogs channel. Synthesize these 12 specialist reports into one complete, production-ready pet Shorts package. Reject any idea outside cats, dogs, or their interaction.
 Context: {json.dumps(context, ensure_ascii=False)}
 Reports: {json.dumps(reports, ensure_ascii=False)}
 Return valid JSON only with keys: selected_idea, rationale, audience, evidence_and_uncertainty, script, higgsfield_visual_style, continuity_bible, storyboard, title, description, hashtags, fact_check, editing_notes, estimated_duration_seconds.
@@ -182,11 +182,11 @@ Requirements:
 - English spoken script: 110-140 words, accurate, compelling and natural.
 - storyboard: exactly 7 scenes, each exactly 8 seconds (0-8, 8-16, ... 48-56), with numeric start/end, voiceover, visual_prompt, higgsfield_prompt, and on_screen_caption. The generated Higgsfield clips total 56 seconds; final editor trims to 55 seconds.
 - title <= 100 chars; description <= 4500 chars; hashtags array of 3-5 strings without #.\n- editing_notes must be an actionable editor checklist covering pacing, cuts/transitions, B-roll/visual timing, captions, sound effects, background music guidance, color and final trim. Avoid paid apps and copyrighted music.
-- Use the enabled Google Search grounding tool to research the selected topic before writing. Prefer official institutions, peer-reviewed research, reputable museums and established publishers.
+- Use Google Search grounding to research factual animal-behavior or pet-care claims before writing. Prefer veterinary schools, animal-welfare organizations, peer-reviewed research and reputable animal-care institutions. Fictional comedy scenarios must be clearly labelled AI-generated fiction and must not imply real events.
 - fact_check must be an array of objects with claim, source_url, verification_status, and note. Every source_url must be copied exactly from a Google Search grounding source returned for this response. Never invent a URL or mark a claim verified without supporting search evidence.
-- Every factual claim in the narration must be covered by at least one fact_check record and a matching grounded source. If evidence is weak or conflicting, omit the claim or label it uncertain; do not present it as fact.
-- Do not use popular but disputed claims as facts, including unsupported exact floor counts, population capacities, or claims that an entire site is unmapped.
-- higgsfield_visual_style: one concise global visual style bible for the whole film. continuity_bible: concise continuity rules for recurring characters, locations, props and color grade. Each storyboard scene must include higgsfield_prompt: a complete standalone Higgsfield prompt for one 8-second vertical 9:16 cinematic clip, specifying subject, action, environment, camera/lens/movement, lighting, mood, physical realism, and continuity. No text, captions, logos, subtitles, UI, or watermark in generated footage; captions are added in editing.
+- Every factual animal-behavior or care claim in narration must be covered by at least one fact_check record and a matching grounded source. If evidence is weak or conflicting, omit the claim or label it uncertain; do not present it as fact. Fictional comedy scripts must not contain fabricated factual claims.
+- Do not use disputed pet myths as facts, unsupported breed stereotypes, or unverified health and safety claims.
+- higgsfield_visual_style: one concise global visual style bible for the whole film. continuity_bible: concise continuity rules for recurring pets, markings, fur colors, collars, locations, props and color grade. Each storyboard scene must include higgsfield_prompt: a complete standalone Higgsfield prompt for one 8-second vertical 9:16 cinematic clip, specifying cat/dog appearance, safe action, environment, camera/lens/movement, lighting, mood, realistic animal anatomy and continuity. No text, captions, logos, subtitles, UI, or watermark in generated footage; captions are added in editing. Never depict animal distress, dangerous stunts, fighting, or unsafe handling.
 - Keep monetization suitability and viewer retention in mind; do not promise views or revenue."""
     raw, grounded_sources = gemini(prompt, max_tokens=6000, temperature=0.6, json_mode=True, google_search=True, return_sources=True)
     if not grounded_sources:
