@@ -1,44 +1,36 @@
-# FutureDecoded — AI Shorts Production
+# FutureDecoded — Shorts Content Packs
 
-A manual-first, evidence-gated workflow for producing English YouTube Shorts.
+A manual-first workflow for English YouTube Shorts.
 
-## Current architecture
-- Vercel hosts the dashboard and authenticated Gemini research endpoints.
-- GitHub Actions runs the 12-specialist research/script workflow on demand.
-- The production workflow exports a 7-scene Higgsfield Seedance 2.5 prompt pack (vertical 9:16, 8 seconds per scene; final edit target 55 seconds).
-- The connected Higgsfield app is available inside ChatGPT for interactive video generation. It is not a server-side Vercel API credential, so the workflow does not automatically submit Higgsfield jobs.
-- The connected YouTube channel is available through Windsor.ai. Its uploader requires a publicly accessible video URL (maximum 100 MB).
+## What it creates
+- Research-backed English narration script (about 55 seconds).
+- Scene-by-scene visual/editing guide with timings and captions.
+- Editing notes, title, description, hashtags and fact-check sources.
+- Markdown and JSON artifacts retained for 14 days.
 
-## Run the research and prompt-pack workflow
-1. Open GitHub → Actions → **FutureDecoded Higgsfield Prompt Pack**.
-2. Choose **Run workflow**.
-3. The workflow uses the GitHub Actions secret `GEMINI_API_KEY` and the `gemini-3.5-flash-lite` default.
-4. Download the `futuredecoded-higgsfield-prompts-*` artifact.
-5. Generate the seven clips in Higgsfield after checking the estimated credit cost; assemble the clips, narration and captions into a 55-second MP4.
-6. Review the final MP4 and approve any upload explicitly.
+## WhatsApp delivery
+When WhatsApp Cloud API credentials are configured in GitHub Actions, the workflow sends the content pack as **text messages only**. It never attaches or sends video files. If credentials are not configured, download the content pack from the Actions artifact.
 
-This workflow does not render video, spend Higgsfield credits, or upload/publish to YouTube.
+Required GitHub Actions secrets for WhatsApp:
+- `WHATSAPP_CLOUD_ACCESS_TOKEN`
+- `WHATSAPP_PHONE_NUMBER_ID`
+- `WHATSAPP_TO` (recipient number in international format, digits only)
 
-## Current channel signals
-Verified snapshot (2026-12-04): 10,106 lifetime views, 12 subscribers, 22 published videos. The last-30-day Analytics sample returned 6 views across 5 video-day rows; that sample is too small to infer a reliable trend. Lifetime leaders include haunted-house mystery, Death Island/forbidden-place, Great Pyramid POV history, Memories on Rice Paper, and Saydnaya POV formats. These are historical signals, not proof of current demand.
+Optional variable: `WHATSAPP_GRAPH_API_VERSION` (default `v23.0`).
 
-The research prompt compares multiple advertiser-suitable formats rather than locking the channel to its old niche. Views and revenue are not guaranteed.
+## Run
+GitHub → Actions → **FutureDecoded Shorts Content Pack** → Run workflow. Download the artifact named `futuredecoded-content-pack-*`.
 
-## Publishing status
-- Windsor.ai YouTube account: connected.
-- Windsor uploader: requires a publicly accessible video URL, not a GitHub artifact or Higgsfield media-library item.
-- Vercel YouTube OAuth: not configured; `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET`, and `YOUTUBE_REFRESH_TOKEN` are not present.
-- A secure temporary media-hosting handoff and final approval step are still required before the assistant can upload a generated MP4.
-- No automatic public publishing is enabled. Human approval is mandatory.
+## What it does not do
+- Does not generate or send MP4/video files.
+- Does not consume Higgsfield credits.
+- Does not upload or publish to YouTube.
+- Does not promise views or revenue.
 
-## Required configuration
-GitHub Actions:
-- `GEMINI_API_KEY` — required.
-- `YOUTUBE_DATA_API_KEY` — optional public channel/search signals.
-
-Vercel Production:
+## Required secret
 - `GEMINI_API_KEY`
-- `FUTUREDECODED_AGENT_TOKEN`
-- YouTube OAuth variables listed above — currently missing.
 
-Never place API keys, refresh tokens, or passwords in source files or chat. Rotate any credentials previously pasted into chat.
+Optional:
+- `YOUTUBE_DATA_API_KEY` for public YouTube search signals.
+
+All API credentials must remain in encrypted repository secrets, never in source code or chat.
