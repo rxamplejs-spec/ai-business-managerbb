@@ -1,6 +1,11 @@
 name: FutureDecoded Daily Video Short
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - "automation/futuredecoded/render_and_deliver.py"
+      - ".github/workflows/daily-video-short.yml"
   schedule:
     - cron: "0 17 * * *"
   workflow_dispatch:
@@ -14,7 +19,7 @@ concurrency:
 
 jobs:
   render-and-deliver:
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
