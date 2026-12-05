@@ -106,7 +106,7 @@ def notify_whatsapp_text(message):
         if len(remaining) <= 3900:
             chunks.append(remaining)
             break
-        cut = remaining.rfind("\\n", 0, 3900)
+        cut = remaining.rfind("\n", 0, 3900)
         if cut < 1000:
             cut = 3900
         chunks.append(remaining[:cut].strip())
