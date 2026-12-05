@@ -92,6 +92,35 @@ def notify_telegram(message):
     except Exception as exc:
         print("Telegram notification failed: " + str(exc))
 
+def notify_whatsapp_text(message):
+    """Send a text-only content brief; never upload or attach media."""
+    token = (os.environ.get("WHATSAPP_CLOUD_ACCESS_TOKEN") or "").strip()
+    phone_id = (os.environ.get("WHATSAPP_PHONE_NUMBER_ID") or "").strip()
+    recipient = (os.environ.get("WHATSAPP_TO") or "").strip()
+    if not (token and phone_id and recipient):
+        print("WhatsApp text delivery is not configured; the content pack will remain in the GitHub Actions artifact.")
+        return
+    version = (os.environ.get("WHATSAPP_GRAPH_API_VERSION") or "v23.0").strip()
+    chunks, remaining = [], message.strip()
+    while remaining:
+        if len(remaining) <= 3900:
+            chunks.append(remaining)
+            break
+        cut = remaining.rfind("\\n", 0, 3900)
+        if cut < 1000:
+            cut = 3900
+        chunks.append(remaining[:cut].strip())
+        remaining = remaining[cut:].strip()
+    for chunk in chunks:
+        http_json(
+            f"https://graph.facebook.com/{version}/{phone_id}/messages",
+            {"messaging_product":"whatsapp","recipient_type":"individual","to":recipient,
+             "type":"text","text":{"preview_url":False,"body":chunk}},
+            {"Content-Type":"application/json","Authorization":f"Bearer {token}"},
+            timeout=30
+        )
+    print(f"WhatsApp text-only brief sent in {len(chunks)} message(s); no video/media attached.")
+
 def main():
     if not API_KEY:
         raise RuntimeError("Missing GEMINI_API_KEY GitHub Actions secret. Add it in Settings > Secrets and variables > Actions.")
@@ -274,10 +303,39 @@ Draft: {json.dumps(production, ensure_ascii=False)}"""
     md += ["", "## Grounded research sources"]
     for source in grounded_sources:
         md.append(f"- {source.get('title', 'Source')}: {source['url']}")
+    md += ["", "## Editing plan"]
+    editing_notes = production.get("editing_notes", [])
+    if isinstance(editing_notes, list):
+        md.extend("- " + str(note) for note in editing_notes)
+    elif editing_notes:
+        md.append(str(editing_notes))
+    md += ["", "## Publishing copy", "**Title:** " + str(production.get("title", "")), "",
+           "**Description:**", str(production.get("description", "")), "",
+           "**Hashtags:** " + " ".join("#" + str(tag).lstrip("#") for tag in production.get("hashtags", [])),
+           "", "## Scene-by-scene edit guide"]
+    for scene in production.get("storyboard", []):
+        md.append(f"- {scene.get('start')}–{scene.get('end')}s | Voiceover: {scene.get('voiceover','')} | Visual: {scene.get('visual_prompt','')} | Caption: {scene.get('on_screen_caption','')}")
     (OUT/f"shorts-{stamp}.md").write_text("\n".join(md), encoding="utf-8")
 
-    print("Higgsfield prompt pack generated: 7 standalone 8-second Seedance 2.5 prompts, plus script, narration cues and captions.")
-    print("No video was rendered and no media credits were spent. Generate the clips in Higgsfield after checking cost, then assemble and review the 55-second Short. Nothing was uploaded or published.")
+    text_brief = [
+        "FutureDecoded — SHORTS CONTENT PACK",
+        "TOPIC: " + str(production.get("selected_idea", NICHE)),
+        "", "SCRIPT:", str(production.get("script", "")),
+        "", "EDITING PLAN:",
+        json.dumps(editing_notes, ensure_ascii=False, indent=2) if isinstance(editing_notes, (dict, list)) else str(editing_notes),
+        "", "SCENE GUIDE:"
+    ]
+    for scene in production.get("storyboard", []):
+        text_brief.append(f"{scene.get('start')}–{scene.get('end')}s | VO: {scene.get('voiceover','')} | Visual: {scene.get('visual_prompt','')} | Caption: {scene.get('on_screen_caption','')}")
+    text_brief += ["", "TITLE: " + str(production.get("title", "")),
+                   "DESCRIPTION: " + str(production.get("description", "")),
+                   "HASHTAGS: " + " ".join("#" + str(tag).lstrip("#") for tag in production.get("hashtags", [])),
+                   "", "FACT-CHECK SOURCES:"]
+    text_brief.extend(str(item.get("source_url", "")) + " — " + str(item.get("claim", "")) for item in production.get("fact_check", []) if isinstance(item, dict))
+    notify_whatsapp_text("\n".join(text_brief))
+
+    print("FutureDecoded content pack generated: script, scene-by-scene editing guide, title, description, hashtags and fact-check sources.")
+    print("WhatsApp delivery, when configured, sends text only. No video or media is uploaded or attached. Nothing is published.")
 
 if __name__ == "__main__":
     try:
