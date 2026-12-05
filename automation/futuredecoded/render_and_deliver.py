@@ -133,7 +133,7 @@ def render(obj, tmp):
         credits.append(commons_image(str(scene.get("commons_query") or "cat dog pet"), image, used))
         vf = ("scale=1200:2134:force_original_aspect_ratio=increase,crop=1200:2134,"
               "zoompan=z='min(zoom+0.001,1.12)':x='iw/2-(iw/zoom/2)':"
-              "y='ih/2-(ih/zoom/2)':d=240:s=1080x1920:fps=30,setsar=1")
+              "y='ih/2-(ih/zoom/2)':d=1:s=1080x1920:fps=30,setsar=1")
         subprocess.run(["ffmpeg","-y","-loop","1","-framerate","30","-i",str(image),"-t","8",
             "-vf",vf,"-an","-c:v","libx264","-preset","veryfast","-crf","24",
             "-pix_fmt","yuv420p",str(clip)],check=True,stdout=subprocess.DEVNULL,stderr=subprocess.PIPE)
