@@ -1,11 +1,6 @@
 name: FutureDecoded Daily Video Short
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'automation/futuredecoded/**'
-      - '.github/workflows/daily-video-short.yml'
   schedule:
     - cron: "0 17 * * *"
   workflow_dispatch:
@@ -15,10 +10,11 @@ permissions:
 
 concurrency:
   group: futuredecoded-daily-video
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   render-and-deliver:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
