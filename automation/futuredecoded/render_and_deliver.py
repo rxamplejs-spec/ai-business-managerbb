@@ -78,6 +78,17 @@ def fetch_clip(query, target):
                 score = (100 if vf["height"] >= vf["width"] else 0) + min(vf["height"], 1920) / 100
                 choices.append((score, vf["link"], video.get("url", ""), video.get("user", {}).get("name", "Pexels")))
     if not choices:
+        # Broaden to landscape footage and crop to 9:16 if portrait search is sparse.
+        r = S.get("https://api.pexels.com/videos/search",
+                  headers={"Authorization": PEXELS_KEY},
+                  params={"query": query, "per_page": 12, "orientation": "landscape"}, timeout=60)
+        r.raise_for_status()
+        for video in r.json().get("videos", []):
+            for vf in video.get("video_files", []):
+                if vf.get("link") and vf.get("width", 0) and vf.get("height", 0):
+                    score = min(vf["height"], 1920) / 100
+                    choices.append((score, vf["link"], video.get("url", ""), video.get("user", {}).get("name", "Pexels")))
+    if not choices:
         raise RuntimeError("No usable Pexels footage found for: " + query)
     choices.sort(reverse=True)
     _, link, source, creator = choices[0]
