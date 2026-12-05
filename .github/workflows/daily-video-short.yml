@@ -20,41 +20,28 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-
-      - name: Install FFmpeg
+      - name: Install FFmpeg and fonts
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg
-
+          sudo apt-get install -y ffmpeg fonts-liberation
       - name: Install Python dependencies
         run: python -m pip install --upgrade requests edge-tts
-
-      - name: Generate, render, upload and notify
+      - name: Generate and render review video
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-3.5-flash-lite' }}
-          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-2.5-flash' }}
           TTS_VOICE: ${{ vars.TTS_VOICE || 'en-US-JennyNeural' }}
-          DRIVE_CLIENT_ID: ${{ secrets.DRIVE_CLIENT_ID }}
-          DRIVE_CLIENT_SECRET: ${{ secrets.DRIVE_CLIENT_SECRET }}
-          DRIVE_REFRESH_TOKEN: ${{ secrets.DRIVE_REFRESH_TOKEN }}
-          DRIVE_FOLDER_ID: ${{ secrets.DRIVE_FOLDER_ID }}
-          GMAIL_ADDRESS: ${{ secrets.GMAIL_ADDRESS }}
-          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
-          NOTIFY_EMAIL: ${{ vars.NOTIFY_EMAIL || 'rxamplejs@gmail.com' }}
           OUTPUT_DIR: output
         run: python automation/futuredecoded/render_and_deliver.py
-
-      - name: Upload MP4 and delivery manifest as backup
+      - name: Upload finished video and content pack
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: futuredecoded-video-${{ github.run_number }}
+          name: futuredecoded-review-${{ github.run_number }}
           path: output/
-          if-no-files-found: warn
+          if-no-files-found: error
           retention-days: 14
