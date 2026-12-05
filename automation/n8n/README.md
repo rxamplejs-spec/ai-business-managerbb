@@ -24,6 +24,8 @@ Requires a persistent Docker host supporting Docker Compose and outbound HTTPS. 
 3. Open the n8n UI, import futuredecoded-daily.json, save, and activate the workflow.
 4. Run it manually once and verify the MP4, Drive link, and Telegram message.
 
+The Compose file sets NODES_EXCLUDE to keep Local File Trigger disabled while enabling the required Execute Command node. This node runs shell commands inside the n8n container; keep the instance private and do not give workflow-edit access to untrusted users. n8n Cloud does not support this local command-based design.
+
 ## Important limits
 - Pexels footage is licensed stock footage illustrating the narration; it is not claimed to depict the exact narrated event.
 - Edge TTS is an online speech service.
