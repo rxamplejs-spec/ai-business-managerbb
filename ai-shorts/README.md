@@ -1,6 +1,6 @@
 # FutureDecoded Shorts Content Pack
 
-The workflow creates one English YouTube Shorts content pack per manual run.
+The workflow creates one English YouTube Shorts content pack per daily scheduled run (19:00 Egypt time) or manual run. Niche: cats and dogs only.
 
 ## 12 specialist passes
 1. Trend Scout
@@ -17,6 +17,9 @@ The workflow creates one English YouTube Shorts content pack per manual run.
 12. Quality and SEO Reviewer
 
 These are coordinated specialist passes using one Gemini model, not twelve independent paid agents.
+
+## Content scope
+Funny cat and dog moments, playful cat-dog interactions, cute pet behavior, safe enrichment challenges, and carefully sourced animal-behavior facts. Old history and AI topics are excluded.
 
 ## Output
 - English narration script for an approximately 55-second Short.
