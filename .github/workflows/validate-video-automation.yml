@@ -1,0 +1,27 @@
+name: Validate FutureDecoded Video Automation
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'automation/**'
+      - '.github/workflows/validate-video-automation.yml'
+  pull_request:
+    paths:
+      - 'automation/**'
+      - '.github/workflows/validate-video-automation.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate Python syntax
+        run: python -m py_compile automation/futuredecoded/render_and_deliver.py
+      - name: Build the n8n image
+        run: docker build -f automation/n8n/Dockerfile -t futuredecoded-n8n-check .
