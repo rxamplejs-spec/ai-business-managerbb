@@ -4,7 +4,7 @@ import asyncio, html, json, os, re, subprocess, sys, tempfile, time
 from pathlib import Path
 import edge_tts, requests
 
-OUT = Path(os.getenv("OUTPUT_DIR", "output"))
+OUT = Path(os.getenv("OUTPUT_DIR", "output")).resolve()
 OUT.mkdir(parents=True, exist_ok=True)
 GEMINI_KEY = os.getenv("GEMINI_API_KEY", "").strip()
 MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip()
@@ -33,7 +33,7 @@ def fallback_package():
         {"caption":"Checkout Is Never Guaranteed","commons_query":"sleeping orange cat","narration_segment":"Checkout time is flexible. In fact, the guest may fall asleep on your suitcase and extend the stay indefinitely."},
         {"caption":"Would You Stay Here?","commons_query":"two cats together portrait","narration_segment":"Would you book a night at the Cat Hotel? Follow FutureDecoded for more playful pet stories. And remember: the cats are definitely in charge."}
     ]
-    script = "Imagine a hotel run entirely by cats. The first rule is simple: check-in happens whenever the cat feels like it. Room service arrives on a silver tray, gets inspected for three full minutes, then gets ignored because the box is more interesting. Every guest receives a luxury suite. Every guest chooses the cardboard delivery box instead. Management calls this premium minimalism. Security is handled by one tiny supervisor who patrols the hallway at midnight and reports suspicious socks. The spa offers one treatment: a slow, serious grooming session, followed by a nap that cannot be interrupted. Checkout time is flexible. In fact, the guest may fall asleep on your suitcase and extend the stay indefinitely. Would you book a night at the Cat Hotel? Follow FutureDecoded for more playful pet stories. And remember: the cats are definitely in charge."
+    script = "Imagine a hotel run by cats. Check-in happens only when the cat says so. Room service arrives on a silver tray, gets inspected, then ignored because the cardboard box is better. Every guest gets a luxury suite, but every guest chooses the box. Management calls it minimalist design. Security is one tiny supervisor who patrols at midnight and reports suspicious socks. The spa offers one treatment: a serious grooming session followed by an uninterrupted nap. Checkout is flexible. A guest might fall asleep on your suitcase and stay forever. Would you book a night at the Cat Hotel? Follow FutureDecoded for more playful pet stories. The cats are definitely in charge."
     return {
         "idea":"A playful fictional tour of a hotel run by cats",
         "title":"I Checked Into a Hotel Run by CATS 🐱",
