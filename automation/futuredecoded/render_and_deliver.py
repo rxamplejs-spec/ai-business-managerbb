@@ -89,7 +89,7 @@ scenes: exactly 7 objects with caption (max 8 words), commons_query (simple sear
 
 def commons_image(query, target, used_urls):
     api, last_error = "https://commons.wikimedia.org/w/api.php", None
-    for term in (query, "cat dog pet animal"):
+    for term in (query, "cat"):
         try:
             response = SESSION.get(api, params={"action":"query","format":"json","generator":"search",
                 "gsrsearch":f"filetype:bitmap {term}","gsrnamespace":6,"gsrlimit":18,
@@ -100,6 +100,13 @@ def commons_image(query, target, used_urls):
                 info = (page.get("imageinfo") or [{}])[0]
                 meta = info.get("extmetadata", {})
                 lic = clean_html(meta.get("LicenseShortName", {}).get("value", ""))
+                title_text = str(page.get("title", "")).lower()
+                description_text = clean_html(meta.get("ImageDescription", {}).get("value", "")).lower()
+                searchable_text = title_text + " " + description_text
+                if not re.search(r"\b(cat|cats|kitten|kittens|feline)\b", searchable_text):
+                    continue
+                if any(term in title_text for term in ("painting", "illustration", "drawing", "art project", "dutch proverbs", "model airplane")):
+                    continue
                 if not lic or any(x in lic.upper() for x in ("NC", "ND")):
                     continue
                 if not any(x.lower() in lic.lower() for x in ("CC0","CC BY","CC BY-SA","Public domain","PD")):
