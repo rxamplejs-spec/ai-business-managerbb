@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render a 55-second FutureDecoded Cats & Dogs Short and deliver a review link."""
+"""Render a 55-second FutureDecoded Cats & Dogs Short and upload it to Drive and email a review link."""
 import json, os, subprocess, sys, tempfile, time
 from pathlib import Path
 import requests
@@ -10,8 +10,13 @@ OUT = Path(os.getenv("OUTPUT_DIR", str(ROOT / "output")))
 OUT.mkdir(parents=True, exist_ok=True)
 GEMINI_KEY = os.getenv("GEMINI_API_KEY", "").strip()
 PEXELS_KEY = os.getenv("PEXELS_API_KEY", "").strip()
-TG_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
-TG_CHAT = os.getenv("TELEGRAM_CHAT_ID", "").strip()
+DRIVE_CLIENT_ID = os.getenv("DRIVE_CLIENT_ID", "").strip()
+DRIVE_CLIENT_SECRET = os.getenv("DRIVE_CLIENT_SECRET", "").strip()
+DRIVE_REFRESH_TOKEN = os.getenv("DRIVE_REFRESH_TOKEN", "").strip()
+DRIVE_FOLDER_ID = os.getenv("DRIVE_FOLDER_ID", "").strip()
+GMAIL_ADDRESS = os.getenv("GMAIL_ADDRESS", "").strip()
+GMAIL_APP_PASSWORD = os.getenv("GMAIL_APP_PASSWORD", "").strip()
+NOTIFY_EMAIL = os.getenv("NOTIFY_EMAIL", "rxamplejs@gmail.com").strip()
 MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite").strip()
 VOICE = os.getenv("TTS_VOICE", "en-US-JennyNeural").strip()
 DURATION = 55
@@ -21,12 +26,13 @@ S.headers.update({"User-Agent": "FutureDecoded-Pipeline/1.0"})
 def need_config():
     required = {
         "GEMINI_API_KEY": GEMINI_KEY, "PEXELS_API_KEY": PEXELS_KEY,
-        "TELEGRAM_BOT_TOKEN": TG_TOKEN, "TELEGRAM_CHAT_ID": TG_CHAT
+        "DRIVE_CLIENT_ID": DRIVE_CLIENT_ID, "DRIVE_CLIENT_SECRET": DRIVE_CLIENT_SECRET,
+        "DRIVE_REFRESH_TOKEN": DRIVE_REFRESH_TOKEN, "GMAIL_ADDRESS": GMAIL_ADDRESS,
+        "GMAIL_APP_PASSWORD": GMAIL_APP_PASSWORD, "NOTIFY_EMAIL": NOTIFY_EMAIL
     }
     missing = [k for k, v in required.items() if not v]
     if missing:
         raise RuntimeError("Missing environment variables: " + ", ".join(missing))
-
 def make_package():
     prompt = """Create one original advertiser-friendly English YouTube Short about cats, dogs, or their interaction. Target 55 seconds and 110-130 spoken words. Use Google Search grounding for factual pet behavior/care claims; prefer veterinary schools and animal-welfare organizations. Avoid unsupported claims, medical advice, unsafe challenges, distress, fighting, dangerous handling, and breed stereotypes. If fictional comedy, clearly label it AI-generated fiction in the description. Never claim stock footage shows the exact narrated event.
 Return JSON only: idea, title, description, script, hashtags, scenes, fact_check.
@@ -139,31 +145,67 @@ def render(obj, tmp):
     ], cwd=tmp, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
     return final, credits
 
-def send_video(path, title):
-    # Telegram Bot API accepts video uploads up to 50 MB; keep a safety margin.
-    if path.stat().st_size > 48 * 1024 * 1024:
-        smaller = path.with_name("FutureDecoded-review-720p.mp4")
-        subprocess.run([
-            "ffmpeg", "-y", "-i", str(path), "-vf", "scale=720:1280",
-            "-c:v", "libx264", "-preset", "veryfast", "-crf", "28",
-            "-c:a", "aac", "-b:a", "96k", "-t", "55", "-movflags", "+faststart", str(smaller)
-        ], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
-        path = smaller
-    if path.stat().st_size > 48 * 1024 * 1024:
-        raise RuntimeError("Rendered MP4 exceeds Telegram's safe upload size. Reduce video complexity or resolution.")
-    caption = (title[:850] + "\n\n55-second FutureDecoded draft — download to review. Not published.")[:1024]
+def google_access_token():
+    response = S.post("https://oauth2.googleapis.com/token", data={
+        "client_id": DRIVE_CLIENT_ID, "client_secret": DRIVE_CLIENT_SECRET,
+        "refresh_token": DRIVE_REFRESH_TOKEN, "grant_type": "refresh_token"
+    }, timeout=60)
+    response.raise_for_status()
+    token = response.json().get("access_token")
+    if not token:
+        raise RuntimeError("Google did not return a Drive access token.")
+    return token
+
+def upload_to_drive(path, title):
+    headers = {"Authorization": f"Bearer {google_access_token()}"}
+    folder_id = DRIVE_FOLDER_ID
+    if not folder_id:
+        query = "name = 'FutureDecoded' and mimeType = 'application/vnd.google-apps.folder' and trashed = false"
+        found = S.get("https://www.googleapis.com/drive/v3/files",
+                      headers=headers, params={"q": query, "fields": "files(id,name)", "pageSize": 10}, timeout=60)
+        found.raise_for_status()
+        folders = found.json().get("files", [])
+        if folders:
+            folder_id = folders[0]["id"]
+        else:
+            created = S.post("https://www.googleapis.com/drive/v3/files", headers={
+                **headers, "Content-Type": "application/json"
+            }, json={"name": "FutureDecoded", "mimeType": "application/vnd.google-apps.folder"}, timeout=60)
+            created.raise_for_status()
+            folder_id = created.json()["id"]
+    metadata = {"name": path.name, "description": f"FutureDecoded review draft: {title}. Not published."}
+    if folder_id:
+        metadata["parents"] = [folder_id]
     with open(path, "rb") as media:
-        r = S.post(
-            f"https://api.telegram.org/bot{TG_TOKEN}/sendVideo",
-            data={"chat_id": TG_CHAT, "caption": caption, "supports_streaming": "true"},
-            files={"video": (path.name, media, "video/mp4")},
-            timeout=300
-        )
-    r.raise_for_status()
-    result = r.json()
-    if not result.get("ok"):
-        raise RuntimeError("Telegram did not confirm video delivery: " + str(result.get("description", "unknown error")))
-    return {"message_id": result.get("result", {}).get("message_id"), "bytes": path.stat().st_size, "file": path.name}
+        response = S.post("https://www.googleapis.com/upload/drive/v3/files", headers=headers,
+            params={"uploadType": "multipart", "fields": "id,name,webViewLink,size"},
+            files={"metadata": (None, json.dumps(metadata), "application/json; charset=UTF-8"),
+                   "media": (path.name, media, "video/mp4")}, timeout=600)
+    response.raise_for_status()
+    result = response.json()
+    file_id = result.get("id")
+    if not file_id:
+        raise RuntimeError("Google Drive did not confirm the uploaded file.")
+    return {"file_id": file_id, "file_name": result.get("name", path.name),
+            "web_view_link": result.get("webViewLink") or f"https://drive.google.com/file/d/{file_id}/view",
+            "bytes": path.stat().st_size, "folder_id": folder_id}
+
+def send_email_notification(title, drive_link):
+    from email.message import EmailMessage
+    import smtplib
+    message = EmailMessage()
+    message["Subject"] = f"FutureDecoded video is ready: {title}"
+    message["From"] = GMAIL_ADDRESS
+    message["To"] = NOTIFY_EMAIL
+    message.set_content(
+        "Your FutureDecoded Shorts video has finished rendering and was uploaded to Google Drive.\n\n"
+        f"Title: {title}\nOpen the video: {drive_link}\n\n"
+        "This is a review draft. It has NOT been published to YouTube."
+    )
+    with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=60) as smtp:
+        smtp.login(GMAIL_ADDRESS, GMAIL_APP_PASSWORD)
+        smtp.send_message(message)
+    return {"sent_to": NOTIFY_EMAIL, "subject": message["Subject"]}
 
 def main():
     need_config()
@@ -172,24 +214,22 @@ def main():
     stamp = time.strftime("%Y%m%d-%H%M%S", time.gmtime())
     with tempfile.TemporaryDirectory(prefix="futuredecoded-") as folder:
         video, credits = render(obj, Path(folder))
-        delivery = send_video(video, str(obj.get("title", "FutureDecoded Pet Short")))
+        title = str(obj.get("title", "FutureDecoded Pet Short"))
+        drive_delivery = upload_to_drive(video, title)
+        email_delivery = send_email_notification(title, drive_delivery["web_view_link"])
         record = {
-            "created_utc": stamp, "idea": obj.get("idea", ""), "title": obj.get("title", ""),
-            "telegram_delivery": delivery, "video_sources": credits, "fact_check": obj.get("fact_check", []),
+            "created_utc": stamp, "idea": obj.get("idea", ""), "title": title,
+            "google_drive_delivery": drive_delivery, "email_notification": email_delivery,
+            "video_sources": credits, "fact_check": obj.get("fact_check", []),
             "grounding_sources": obj.get("grounding_sources", []),
             "approval_required": True, "published": False
         }
         (OUT / f"delivery-{stamp}.json").write_text(json.dumps(record, indent=2), encoding="utf-8")
-    print("SUCCESS: MP4 rendered and delivered to Telegram for download. Nothing was published.", flush=True)
+    print("SUCCESS: MP4 uploaded to Google Drive and email notification sent. Nothing was published.", flush=True)
 
 if __name__ == "__main__":
     try:
         main()
     except Exception as exc:
         print("VIDEO PIPELINE FAILED: " + str(exc), file=sys.stderr, flush=True)
-        if TG_TOKEN and TG_CHAT:
-            try:
-                notify("⚠️ FutureDecoded video pipeline failed. Check the n8n execution log; nothing was published.")
-            except Exception:
-                pass
         sys.exit(1)
