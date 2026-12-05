@@ -2,6 +2,8 @@ name: FutureDecoded Shorts Content Pack
 # Manual content-pack workflow. It sends text-only briefs when WhatsApp is configured; it never sends video or publishes.
 
 on:
+  schedule:
+    - cron: "0 17 * * *"
   workflow_dispatch:
 
 permissions:
@@ -31,7 +33,7 @@ jobs:
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           YOUTUBE_DATA_API_KEY: ${{ secrets.YOUTUBE_DATA_API_KEY }}
-          SHORTS_NICHE: ${{ vars.SHORTS_NICHE || 'AI-selected high-potential English Shorts formats across animated storytelling, historical mysteries, science, technology and AI explainers' }}
+          SHORTS_NICHE: ${{ vars.SHORTS_NICHE || 'Cats and dogs: funny pet moments, playful cat-dog interactions, cute everyday behavior, safe enrichment challenges, and verified animal behavior' }}
           SHORTS_LANGUAGE: ${{ vars.SHORTS_LANGUAGE || 'English' }}
           SHORTS_DURATION_SECONDS: "55"
           GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-3.5-flash-lite' }}
