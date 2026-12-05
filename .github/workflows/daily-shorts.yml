@@ -1,4 +1,4 @@
-name: FutureDecoded Higgsfield Prompt Pack
+name: FutureDecoded Shorts Content Pack
 # Manual, no-media-credit workflow. It researches and exports a Higgsfield prompt pack; it does not render or publish.
 
 on:
@@ -41,7 +41,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: futuredecoded-higgsfield-prompts-${{ github.run_number }}
+          name: futuredecoded-content-pack-${{ github.run_number }}
           path: output/
           if-no-files-found: error
           retention-days: 14
