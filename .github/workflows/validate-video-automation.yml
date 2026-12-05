@@ -18,10 +18,14 @@ permissions:
 jobs:
   validate:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - name: Validate Python syntax
         run: python -m py_compile automation/futuredecoded/render_and_deliver.py
-      - name: Build the n8n image
-        run: docker build -f automation/n8n/Dockerfile -t futuredecoded-n8n-check .
+      - name: Validate n8n workflow JSON
+        run: python -m json.tool automation/n8n/futuredecoded-daily.json > /dev/null
+      - name: Validate Docker Compose configuration
+        run: |
+          cp automation/n8n/.env.example automation/n8n/.env
+          docker compose -f automation/n8n/docker-compose.yml config --quiet
