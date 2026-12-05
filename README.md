@@ -8,22 +8,17 @@ The primary path uses GitHub Actions, so it does not require an always-on n8n se
 - Pexels supplies licensed stock pet footage (illustrative footage, not AI-generated scenes).
 - FFmpeg renders a vertical MP4 with captions.
 - Edge TTS generates the English narration.
-- Google Drive stores the MP4 and creates a review/download link.
-- Telegram sends a notification with the link.
+- Telegram sends the finished MP4 directly as a downloadable video message.
 - No YouTube upload or publication occurs.
 
 Workflow: .github/workflows/daily-video-short.yml
 Schedule: daily at 19:00 Egypt time; manual run is also available.
 
 ## Required GitHub Actions secrets for video delivery
-- GEMINI_API_KEY (already referenced by the content workflow; secret values are not readable through GitHub).
+- GEMINI_API_KEY (already present as a repository secret; secret values are not readable through GitHub).
 - PEXELS_API_KEY
-- GOOGLE_DRIVE_CLIENT_ID
-- GOOGLE_DRIVE_CLIENT_SECRET
-- GOOGLE_DRIVE_REFRESH_TOKEN
 - TELEGRAM_BOT_TOKEN
 - TELEGRAM_CHAT_ID
-- Optional: GOOGLE_DRIVE_FOLDER_ID
 
 Optional Actions variables: GEMINI_MODEL, TTS_VOICE.
 
@@ -36,8 +31,8 @@ automation/n8n/ contains a self-hosted n8n alternative with Docker Compose and a
 ## Current status and limits
 - GitHub repository and Vercel project are connected; latest Vercel deployment was checked READY.
 - Python syntax, n8n workflow JSON and Docker Compose configuration passed GitHub Actions validation.
-- The video workflow is prepared and scheduled, but no MP4 delivery has been confirmed yet because Pexels, Drive OAuth and Telegram credentials are not confirmed as configured in GitHub Secrets.
+- The first video-workflow test confirmed GEMINI_API_KEY is available, but failed because PEXELS_API_KEY, TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID are not configured in GitHub Secrets.
 - Pexels provides licensed stock footage, not AI-generated footage.
-- The Drive upload is shared as anyone-with-the-link reader for download convenience.
+- Telegram delivers the MP4 as a video attachment that can be downloaded from the chat.
 - Human approval is required. Nothing is automatically published to YouTube.
-- Do not commit .env files, API keys, refresh tokens or bot tokens.
+- Do not commit .env files, API keys or bot tokens.
