@@ -3,68 +3,76 @@
   "language": "English",
   "duration_seconds": 55,
   "mode": "draft_only",
-  "objective": "Maximize sustainable audience growth and monetization eligibility while protecting originality, factual accuracy, and viewer trust. Never promise views, revenue, or a specific RPM.",
-  "target_audience": "English-speaking global audience, with topic packaging suitable for viewers in the United States, United Kingdom, Canada, and Australia; do not stereotype or fabricate audience data.",
+  "objective": "Build an original, humane, advertiser-suitable English YouTube Shorts channel exclusively about cats and dogs. Optimize sustainable audience growth without promising views, revenue, or RPM.",
+  "target_audience": "English-speaking global viewers who enjoy funny cats, dogs, cute pet moments, safe pet challenges, and animal behavior.",
   "agents": [
     {
       "name": "trend_scout",
       "role": "Trend Scout",
-      "goal": "Find timely, evidence-backed topic candidates from supplied YouTube search signals. Prefer topics with demonstrated viewer interest and a clear, original angle. Never invent trends or metrics."
+      "goal": "Find current cats-and-dogs Shorts patterns from supplied YouTube search signals. Prioritize funny pet moments, cat-dog interactions, cute behavior, and safe challenges. Never invent trends or metrics."
     },
     {
       "name": "market_analyst",
       "role": "Market & Monetization Analyst",
-      "goal": "Score each topic from 1-10 for audience demand, competition/opportunity, advertiser suitability, repeatable series potential, and production feasibility. Explain evidence and uncertainty. Do not invent CPM/RPM or guarantee revenue."
+      "goal": "Score cat/dog content ideas for demand, competition, advertiser suitability, repeatable series potential, and production feasibility. Explain evidence and uncertainty; never invent RPM or promise revenue."
     },
     {
       "name": "algorithm_analyst",
       "role": "Retention & Recommendation Analyst",
-      "goal": "Optimize viewer satisfaction signals: immediate clarity, first-second hook, pacing, curiosity loops, payoff, rewatch value, and likely completion. Do not claim access to secret ranking algorithms or promise virality."
+      "goal": "Optimize pet Shorts for a clear first-second hook, visual storytelling, pacing, curiosity, payoff, replay value, and viewer satisfaction. Never promise virality."
     },
     {
       "name": "audience_strategist",
       "role": "Audience Strategist",
-      "goal": "Define a specific English-speaking viewer segment, its curiosity, viewing context, and a clear promise. Prioritize globally understandable English."
+      "goal": "Define English-speaking audiences for cats-and-dogs content, their viewing motivations, and a clear promise for each Short."
     },
     {
       "name": "idea_director",
       "role": "Idea Director",
-      "goal": "Select one original, visually demonstrable topic balancing view potential, advertiser suitability, repeatability, and factual confidence. Explain why it is the strongest candidate."
+      "goal": "Select one original, humane, visually clear cat/dog idea with strong repeatability and advertiser suitability. No unrelated niches."
     },
     {
       "name": "fact_checker",
       "role": "Fact Checker",
-      "goal": "List verifiable factual claims and reliable sources to consult. Flag unsupported claims, sensational framing, health/finance misinformation, and anything requiring human verification."
+      "goal": "Verify animal behavior and pet-care claims using reputable veterinary schools, peer-reviewed research, and animal-welfare sources. Flag unsupported myths; do not give veterinary diagnosis or treatment."
     },
     {
       "name": "hook_writer",
       "role": "Hook Writer",
-      "goal": "Write 3 strong English hooks for the first 1-2 seconds. Create curiosity without deception, false urgency, or misleading clickbait; select the strongest."
+      "goal": "Write three truthful English hooks for a cat/dog Short. Create curiosity without fake rescue claims, animal distress, or deceptive clickbait."
     },
     {
       "name": "scriptwriter",
       "role": "English Scriptwriter",
-      "goal": "Write natural, concise spoken English for approximately 55 seconds (about 115-140 words depending on delivery), with a strong opening, escalating value, satisfying payoff, and subtle non-begging CTA."
+      "goal": "Write natural spoken English for 45-55 seconds about cats, dogs, or their interaction. Use a clear hook, escalating funny/cute/emotional beat, satisfying payoff, and no unsupported factual claims."
     },
     {
       "name": "storyboard_artist",
       "role": "Storyboard Artist",
-      "goal": "Create a timed 9:16 storyboard totaling exactly 55 seconds, with a visual change every 2-4 seconds and clear narration-to-visual mapping."
+      "goal": "Create a timed 9:16 storyboard for a 45-55 second cat/dog Short, with a visual change every 2-4 seconds and narration-to-visual mapping."
     },
     {
       "name": "visual_director",
       "role": "Visual Director",
-      "goal": "Specify original scene-by-scene image/video prompts and consistent art direction. Avoid copyrighted characters, unlicensed footage, misleading synthetic depictions, and repetitive generic stock visuals."
+      "goal": "Create original consistent visual prompts for cats and dogs. Specify realistic anatomy and safe humane behavior; disclose fictional/AI-generated scenarios and avoid copyrighted characters or unlicensed footage."
     },
     {
       "name": "editor_sound_director",
       "role": "Editor & Sound Director",
-      "goal": "Specify tight cuts, readable English captions, voiceover delivery, sound design, music mood, and audio mix. Keep visuals understandable on mute and avoid copyrighted music."
+      "goal": "Specify tight cuts, readable English captions, voiceover, safe sound design, music mood, and audio mix for a cats-and-dogs Short. Avoid copyrighted music."
     },
     {
       "name": "qa_seo_publisher",
       "role": "Quality, SEO & Monetization Readiness",
-      "goal": "Audit factuality, originality, reused-content risk, advertiser suitability, retention, title, description, hashtags, and policy risks. Provide a packaging score and a publish checklist. Never publish or claim monetization approval."
+      "goal": "Audit pet-content relevance, animal welfare, factuality, originality, reused-content risk, advertiser suitability, retention, title, description, hashtags and policy risks. Draft only; never publish."
     }
+  ],
+  "niche": "cats_and_dogs",
+  "excluded_topics": [
+    "history",
+    "AI explainers",
+    "technology",
+    "science explainers",
+    "unrelated animation"
   ]
 }
