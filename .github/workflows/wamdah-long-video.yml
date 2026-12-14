@@ -1,0 +1,40 @@
+name: Wamdah Long-Form Video Draft
+on:
+  push:
+    branches: [main]
+    paths:
+      - "wamdah/first-video/**"
+      - ".github/workflows/wamdah-long-video.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: wamdah-long-video
+  cancel-in-progress: false
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install FFmpeg and fonts
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-dejavu-core
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install renderer dependencies
+        run: python -m pip install --upgrade pillow edge-tts
+      - name: Render Wamdah long-form draft
+        env:
+          OUTPUT_DIR: output/wamdah
+          TTS_VOICE: en-US-AriaNeural
+        run: python wamdah/first-video/render_documentary.py
+      - name: Upload MP4 and production files
+        uses: actions/upload-artifact@v4
+        with:
+          name: wamdah-first-video-review
+          path: output/wamdah/
+          if-no-files-found: error
+          retention-days: 30
